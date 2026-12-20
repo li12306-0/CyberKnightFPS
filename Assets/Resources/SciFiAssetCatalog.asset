@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfeaa28595bf7734bb52874d811f2540, type: 3}
+  m_Name: SciFiAssetCatalog
+  m_EditorClassIdentifier: 
+  spaceSkybox: {fileID: 2100000, guid: 359b2cc48aa7c4f23a749d883a644ec9, type: 2}
+  roomFloor3x3: {fileID: 164912, guid: 5aa75d848cb3e42be95b2af923989d17, type: 3}
+  floorTileA: {fileID: 100002, guid: be50ff3ed2fbe44349a64d3ac5fb98ee, type: 3}
+  floorTileB: {fileID: 133728, guid: e1e43b751e1c847fcb7618aace293dfc, type: 3}
+  floorPipes: {fileID: 105372, guid: 96813c9f002664a49a7eecde95994b75, type: 3}
+  roofTileA: {fileID: 100002, guid: 43cae7f98873e473d96789cc6276b26f, type: 3}
+  roofTileB: {fileID: 100002, guid: 5cc345f83c1c34ef0940b7b0d21cdba2, type: 3}
+  roofGlass: {fileID: 197138, guid: 3e541691191f44de8b9db8a516d098f3, type: 3}
+  wallSimple1: {fileID: 100014, guid: ac93356612ce24c718977a61ed7246de, type: 3}
+  wallSimple2: {fileID: 100002, guid: a27242662722e417d9fe08ebbf85eb51, type: 3}
+  wallSimple3: {fileID: 100014, guid: 7c640618751f24e19a758d31aaa0351b, type: 3}
+  wallSimple5: {fileID: 110132, guid: a3a28df7da6da4deea03a2a2f34a54ac, type: 3}
+  wallInvertCoin: {fileID: 100002, guid: d9496913daf444c5c9205545c44d78c4, type: 3}
+  wallInclinedLong: {fileID: 100002, guid: 243ee49f20f63434c95b7cbe33beac48, type: 3}
+  wallInclinedCoin: {fileID: 152938, guid: 989ce3797ef264857a39c3da25296019, type: 3}
+  wallPorthole: {fileID: 116936, guid: 32b92806568114f7f8a2c419fdf23bea, type: 3}
+  wallConsoleLarge: {fileID: 153240, guid: 48d2973b7a25b451ea97a6eaf756f8cb, type: 3}
+  wallPipesLarge: {fileID: 167688, guid: 0156d82925fa4477e95bd73f098c846b, type: 3}
+  wallGearHalf: {fileID: 123358, guid: 94aa6bb10a2084bbb842e5fe1b92578f, type: 3}
+  simpleColumn: {fileID: 153092, guid: fe2bff0987add4e6fb954dac147458f2, type: 3}
+  doorwayLarge: {fileID: 100002, guid: e2bb8688208ec4855995dc3671b6c8a8, type: 3}
+  doorLeft: {fileID: 100004, guid: 4c66d33674b19490a84d460e3d492166, type: 3}
+  doorRight: {fileID: 100004, guid: 5d1b756973d9b43979538efa15d96725, type: 3}
+  airingTurbine: {fileID: 140360, guid: d8b78681a0006415a824f4e6273244dd, type: 3}
+  fenceLong: {fileID: 100002, guid: 9bbcc483cff204c6ca6b74652840294e, type: 3}
+  beamLong: {fileID: 148592, guid: f5a025b48724a4150a1d6973ebd897dc, type: 3}
+  scifiCrate: {fileID: 121674, guid: 031729a7ef10c4aa1b5e0060c2f63acd, type: 3}
+  lightCorridor: {fileID: 100002, guid: 956ac30281e784ac8bfbd55765786260, type: 3}
+  lightSide: {fileID: 190376, guid: f7d75a18118f54bee9d051f36d865205, type: 3}
+  intercom: {fileID: 107586, guid: 84fb110a1f7914dcda0bac2733a6a949, type: 3}
+  pipesCluster: {fileID: 115006, guid: 2b1f8fdab10f140829c5de88421a018d, type: 3}
+  signCaution: {fileID: 100002, guid: bac58d81e51784118bfc20a8cb5242e6, type: 3}
+  signDanger: {fileID: 100002, guid: 8e13723eaa2c74e60b4c311614ca85c8, type: 3}
+  wordZone: {fileID: 100002, guid: 01cc9322b0a464f5580c775f02bbaaab, type: 3}
+  wordDeck: {fileID: 100002, guid: 8572a30ed49eb4c80af2ed797458815b, type: 3}
+  wordWarning: {fileID: 100002, guid: 380e36ef7870c4eb1a2a8c19a2adb85e, type: 3}
+  adamModel: {fileID: 100000, guid: f12f2d44b2688054986e54861cc211dc, type: 3}
+  adamWalkClip: {fileID: 7400000, guid: abff1e609cb74354792d4d21e84c0eaa, type: 3}
+  guardModel: {fileID: 100500, guid: 54c925df2b321cd47b92004382c85291, type: 3}
+  guardRifle: {fileID: 100000, guid: 931ae83003f522b4cb5d8a3ad9b941a3, type: 3}
+  luWalkClip: {fileID: 7400002, guid: bc6a394a653e09040b47a63309d3015d, type: 3}
+  guardShockPilum: {fileID: 100024, guid: f82c401ac3086dc419521ee0ed8f0774, type: 3}
+  bossMechPrefab: {fileID: 133964, guid: 7aa654fa27ceb4207b0b696c4504946d, type: 3}
+  turretBaseModel: {fileID: 100000, guid: d5fce1ef7f53e4b6384af86a686e95c9, type: 3}
+  turretHeadModel: {fileID: 100000, guid: 8031707b196244358abb896d165def8f, type: 3}
+  mgShots:
+  - {fileID: 8300000, guid: d440c9f7407a04474bf738520785306b, type: 3}
+  - {fileID: 8300000, guid: d88fd5368c36748d684ff9e8db416da9, type: 3}
+  - {fileID: 8300000, guid: 5bf7c957d8f4a40ff9977d85be58d48f, type: 3}
+  - {fileID: 8300000, guid: 11e15d42e0a474c719970d3b8ddf4b05, type: 3}
+  - {fileID: 8300000, guid: dc29f7080efef42e4bffce14778bca99, type: 3}
+  - {fileID: 8300000, guid: c44a398ac1bfe4fa79c75b96bebddd6a, type: 3}
+  - {fileID: 8300000, guid: 4442df31c446a4ff4ac434e95e5de866, type: 3}
+  - {fileID: 8300000, guid: 5a6ca7a364e294886845ab3c268ea63e, type: 3}
+  - {fileID: 8300000, guid: eed58edbe19094382b8536c1405fed61, type: 3}
+  - {fileID: 8300000, guid: e893433625bae4c0584daccfde0c2866, type: 3}
+  - {fileID: 8300000, guid: 3b5fc9b92d19541449a6b6ab388a7ffa, type: 3}
+  - {fileID: 8300000, guid: ebde808a5205d444193394a272542f85, type: 3}
+  - {fileID: 8300000, guid: b44217f5373cb4a628587e2194eb15a7, type: 3}
+  - {fileID: 8300000, guid: 9cfc9c4c568e54e68a4038ecdf7ffac7, type: 3}
+  superTowerShots:
+  - {fileID: 8300000, guid: ad00705ac426345289f10c69b726d683, type: 3}
+  - {fileID: 8300000, guid: bfc83a94c61ea44ccb7a2470d50b5f10, type: 3}
+  - {fileID: 8300000, guid: dad118443943d4d31be3a3edb4bb9785, type: 3}
+  - {fileID: 8300000, guid: 02f0cc81719d043e3876b7b6ecdd1566, type: 3}
+  - {fileID: 8300000, guid: 5ae744e8eed7a400b9acdf6d118e7323, type: 3}
+  - {fileID: 8300000, guid: 9844909eb36d64f4eb7125edf616a3ae, type: 3}
+  - {fileID: 8300000, guid: 83f515b3e0b9d48f2867c08c49b787f4, type: 3}
+  enemyExplosions:
+  - {fileID: 8300000, guid: f0f4d264bc72b4d0a8832cff5dd5a1de, type: 3}
+  - {fileID: 8300000, guid: 762259e894ae7465eb205d15ff0415c7, type: 3}
+  - {fileID: 8300000, guid: ded8dc755033747d1b684ba9ec6ebfb1, type: 3}
+  - {fileID: 8300000, guid: af2a0d5f6c52c4117aed93341b8f36cb, type: 3}
+  - {fileID: 8300000, guid: 68e681912bb2e4047a3ff9a20dac4cb6, type: 3}
+  heavyDestructions:
+  - {fileID: 8300000, guid: f82348f044e4641f38816d5c92ce9618, type: 3}
+  - {fileID: 8300000, guid: dadcd6f20f187487ca6d872956f98c7d, type: 3}
+  - {fileID: 8300000, guid: 6c7cd8002b13e4ca1974cb33ed5bd19c, type: 3}
+  - {fileID: 8300000, guid: 731364f0ab9af462c884661ca839c89e, type: 3}
+  - {fileID: 8300000, guid: dbb5d987bb85a4b84aa3a9e48e093e7c, type: 3}
+  sfxLaserFire: {fileID: 8300000, guid: f7f2b958b23574551b561f7e871a8306, type: 3}
+  sfxRocketShoot: {fileID: 8300000, guid: ce02cc583b9d84102a12a156e90ca692, type: 3}
+  sfxEmpChargeLoop: {fileID: 8300000, guid: b5ee9f342b3094e2d99d192801c1c247, type: 3}
+  sfxUpgradeLock: {fileID: 8300000, guid: ceddc15e2d07b4a65bdb173d7eb22830, type: 3}
+  sfxWeaponPlace1: {fileID: 8300000, guid: 9e8f3edaab6574afa99416a6ec7b5250, type: 3}
+  sfxWeaponPlace2: {fileID: 8300000, guid: 54bcf6a5292ce4272bd93e41de81a19e, type: 3}
+  sfxMacrossPlace: {fileID: 8300000, guid: 599f5b1a96b0b478a8f61210e4a9aa48, type: 3}
+  sfxPneumaticDoor: {fileID: 8300000, guid: 33271de20f9ff44cc9e6fa1cb2005d6f, type: 3}
+  sfxBaseAttack: {fileID: 8300000, guid: e10115bd99a564d38aa5ea4f418b1eda, type: 3}
+  sfxZoneEnter: {fileID: 8300000, guid: b8c05e6303a8c4126b56d5f4a6a70862, type: 3}
+  sfxEnemyFire: {fileID: 8300000, guid: 284169030cdb44ac5aeed3136719a521, type: 3}
+  sfxUiForward: {fileID: 8300000, guid: e88a1e640dea0405981990364baf002a, type: 3}
+  sfxUiBack: {fileID: 8300000, guid: 5f46b33e3c50b44b0af0b921b6373a3e, type: 3}
+  sfxVictory: {fileID: 8300000, guid: c4256d7b0022a4e628edc3721077fe30, type: 3}
+  sfxDefeat: {fileID: 8300000, guid: 01e0e2d3367124c909e8666c4241940c, type: 3}
+  bgmCombat: {fileID: 8300000, guid: 6ce6d7c4d4f6140f68d2c18955f02e8c, type: 3}
+  bgmMenu: {fileID: 8300000, guid: 1e8f5015922b04dd1b862cf76c53775a, type: 3}
+  bgmStationAmbient: {fileID: 8300000, guid: 4445e2a7ab87349b58d1d84896d24e86, type: 3}

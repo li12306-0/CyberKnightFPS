@@ -1,0 +1,48 @@
+# ===== Unity 生成的目录（不要提交） =====
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/Build/
+/Builds/
+/Build*.zip
+
+# ===== IDE / 工程生成文件 =====
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+
+# ===== 本地工具与备份（体积大，不入库） =====
+/Tools/
+/_Backup_*/
+*.unitypackage
+
+# ===== 大型第三方美术/音频资产包 =====
+# 仓库只跟踪代码、场景、Resources（Tripo 模型/材质/Shader）与工程配置。
+# 以下资产包体积约 1.7 GB，超出 GitHub 免费仓库的合理体积，保留在本地和 _Backup_20261220 中。
+# 换机器时从备份目录恢复即可，恢复后 Unity 可正常打开。
+/Assets/_Creepy_Cat/
+/Assets/_Creepy_Cat.meta
+/Assets/UnityTechnologies/
+/Assets/UnityTechnologies.meta
+/Assets/TransformingRobot/
+/Assets/TransformingRobot.meta
+/Assets/RPG_FPS_game_assets_industrial/
+/Assets/RPG_FPS_game_assets_industrial.meta

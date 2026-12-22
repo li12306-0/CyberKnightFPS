@@ -27,6 +27,10 @@ namespace CyberKnight
 
         public MonsterCoreId ActiveMobCore => _mobCores.TryGetValue(ActiveWeapon, out var c) ? c : MonsterCoreId.None;
         public MonsterCoreId ActiveEliteCore => _eliteCores.TryGetValue(ActiveWeapon, out var c) ? c : MonsterCoreId.None;
+
+        // 供武器档案页查询任意一把武器（包括未手持的副武器）的核心
+        public MonsterCoreId GetMobCore(WeaponKind kind) => _mobCores.TryGetValue(kind, out var c) ? c : MonsterCoreId.None;
+        public MonsterCoreId GetEliteCore(WeaponKind kind) => _eliteCores.TryGetValue(kind, out var c) ? c : MonsterCoreId.None;
         public bool IsVulcanMode => ActiveEliteCore == MonsterCoreId.VulcanOverheat;
         public bool IsVulcanOverheated => _vulcanVentTimer > 0f;
         public float VulcanHeatNormalized => Mathf.Clamp01(_vulcanHeat);

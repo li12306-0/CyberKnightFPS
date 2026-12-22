@@ -17,62 +17,93 @@ namespace CyberKnight
             _settingsBackdrop.rectTransform.anchorMin = Vector2.zero; _settingsBackdrop.rectTransform.anchorMax = Vector2.one; _settingsBackdrop.rectTransform.sizeDelta = Vector2.zero;
             _settingsRoot = _settingsBackdrop.gameObject;
 
+            const float pad = 44f;
+            const float modalW = 1200f;
+            const float modalH = 780f;
+            const float contentW = modalW - pad * 2f;   // 1112
+            const float contentH = 500f;
+            const float tabsY = -94f;
+            const float tabsH = 46f;
+            const float tabGap = 12f;
+            float tabW = (contentW - tabGap * 3f) / 4f;
+
             var modal = U.CreatePanel("SettingsModal", _settingsBackdrop.transform, U.BgGlassDark);
             var mrt = modal.rectTransform;
             mrt.anchorMin = new Vector2(0.5f, 0.5f); mrt.anchorMax = new Vector2(0.5f, 0.5f);
-            mrt.sizeDelta = new Vector2(920f, 680f);
+            mrt.sizeDelta = new Vector2(modalW, modalH);
             U.AddHairlineBorder(mrt, U.Hairline, 1f);
+
+            // 顶部柔和渐变光带，让终端面板更有空间层次
+            var headerGlow = U.CreatePanel("HeaderGlow", mrt, new Color(0.18f, 0.88f, 0.84f, 0.055f), U.GradLeftSprite);
+            headerGlow.rectTransform.anchorMin = new Vector2(0f, 1f); headerGlow.rectTransform.anchorMax = new Vector2(1f, 1f);
+            headerGlow.rectTransform.pivot = new Vector2(0.5f, 1f);
+            headerGlow.rectTransform.anchoredPosition = Vector2.zero;
+            headerGlow.rectTransform.sizeDelta = new Vector2(0f, 118f);
 
             var topStripe = U.CreatePanel("TopStripe", mrt, U.AccentTeal);
             topStripe.rectTransform.anchorMin = new Vector2(0, 1); topStripe.rectTransform.anchorMax = new Vector2(1, 1); topStripe.rectTransform.pivot = new Vector2(0.5f, 1);
             topStripe.rectTransform.sizeDelta = new Vector2(0, 3f);
 
-            _settingsHeaderTitle = U.CreateText("HeaderTitle", mrt, "PAUSED  //  暂停与设置", 26, U.TextPrimary, TextAnchor.MiddleLeft, bold: true);
+            var kicker = U.CreateText("Kicker", mrt, "CYBERKNIGHT  //  SYSTEM CONSOLE", 12, new Color(0.18f, 0.88f, 0.84f, 0.85f), TextAnchor.MiddleLeft, numeric: true, shadow: false);
+            kicker.rectTransform.anchorMin = new Vector2(0, 1); kicker.rectTransform.anchorMax = new Vector2(0, 1); kicker.rectTransform.pivot = new Vector2(0, 1);
+            kicker.rectTransform.anchoredPosition = new Vector2(pad, -14f); kicker.rectTransform.sizeDelta = new Vector2(600f, 16f);
+
+            _settingsHeaderTitle = U.CreateText("HeaderTitle", mrt, "PAUSED  //  暂停与设置", 28, U.TextPrimary, TextAnchor.MiddleLeft, bold: true);
             _settingsHeaderTitle.rectTransform.anchorMin = new Vector2(0, 1); _settingsHeaderTitle.rectTransform.anchorMax = new Vector2(0.7f, 1); _settingsHeaderTitle.rectTransform.pivot = new Vector2(0, 1);
-            _settingsHeaderTitle.rectTransform.anchoredPosition = new Vector2(36f, -22f); _settingsHeaderTitle.rectTransform.sizeDelta = new Vector2(0, 34f);
+            _settingsHeaderTitle.rectTransform.anchoredPosition = new Vector2(pad, -32f); _settingsHeaderTitle.rectTransform.sizeDelta = new Vector2(0, 38f);
 
-            _settingsHeaderHint = U.CreateText("HeaderHint", mrt, "按 ESC 返回战斗", 15, U.TextMuted, TextAnchor.MiddleRight);
+            _settingsHeaderHint = U.CreateText("HeaderHint", mrt, "按 ESC 返回战斗", 14, U.TextMuted, TextAnchor.MiddleRight);
             _settingsHeaderHint.rectTransform.anchorMin = new Vector2(0.65f, 1); _settingsHeaderHint.rectTransform.anchorMax = new Vector2(1, 1); _settingsHeaderHint.rectTransform.pivot = new Vector2(1, 1);
-            _settingsHeaderHint.rectTransform.anchoredPosition = new Vector2(-36f, -26f); _settingsHeaderHint.rectTransform.sizeDelta = new Vector2(0, 26f);
+            _settingsHeaderHint.rectTransform.anchoredPosition = new Vector2(-pad, -44f); _settingsHeaderHint.rectTransform.sizeDelta = new Vector2(0, 26f);
 
-            // 三分页顶栏（画面与亮度 / 音频与操控 / 快捷键绑定）
-            string[] tabTitles = { "画面与亮度", "音频与操控", "快捷键绑定" };
-            Color[] tabCols = { U.AccentMint, U.AccentTeal, U.AccentViolet };
-            float tabW = 272f;
-            float tabGap = 16f;
-            for (int t = 0; t < 3; t++)
+            // 四分页顶栏（画面与亮度 / 音频与操控 / 快捷键绑定 / 武器档案）
+            var tabBarBg = U.CreatePanel("TabBarBg", mrt, new Color(1f, 1f, 1f, 0.022f));
+            tabBarBg.rectTransform.anchorMin = new Vector2(0, 1); tabBarBg.rectTransform.anchorMax = new Vector2(0, 1); tabBarBg.rectTransform.pivot = new Vector2(0, 1);
+            tabBarBg.rectTransform.anchoredPosition = new Vector2(pad, tabsY); tabBarBg.rectTransform.sizeDelta = new Vector2(contentW, tabsH);
+            U.AddHairlineBorder(tabBarBg.transform, U.Hairline, 1f);
+
+            string[] tabTitles = { "画面与亮度", "音频与操控", "快捷键绑定", "武器档案" };
+            Color[] tabCols = { U.AccentMint, U.AccentTeal, U.AccentViolet, U.AccentAmber };
+            for (int t = 0; t < 4; t++)
             {
                 int idx = t;
-                var tb = U.CreateCleanButton($"Tab_{t}", mrt, tabTitles[t], tabCols[t], primary: t == 0, () => SwitchSettingsTab(idx),
-                    out _tabBtnLabels[t], out _tabBtnBgs[t], out _tabBtnStrips[t], fontSize: 17);
+                var tb = U.CreateCleanButton($"Tab_{t}", mrt, $"0{t + 1}  {tabTitles[t]}", tabCols[t], primary: t == 0, () => SwitchSettingsTab(idx),
+                    out _tabBtnLabels[t], out _tabBtnBgs[t], out _tabBtnStrips[t], fontSize: 16);
                 var trt = tb.GetComponent<RectTransform>();
                 trt.anchorMin = new Vector2(0, 1); trt.anchorMax = new Vector2(0, 1); trt.pivot = new Vector2(0, 1);
-                trt.anchoredPosition = new Vector2(36f + t * (tabW + tabGap), -72f);
-                trt.sizeDelta = new Vector2(tabW, 44f);
+                trt.anchoredPosition = new Vector2(pad + t * (tabW + tabGap), tabsY);
+                trt.sizeDelta = new Vector2(tabW, tabsH);
             }
 
             var sep = U.CreatePanel("Sep", mrt, U.Hairline);
             sep.rectTransform.anchorMin = new Vector2(0, 1); sep.rectTransform.anchorMax = new Vector2(1, 1); sep.rectTransform.pivot = new Vector2(0.5f, 1);
-            sep.rectTransform.anchoredPosition = new Vector2(0, -130f); sep.rectTransform.sizeDelta = new Vector2(-72f, 1f);
+            sep.rectTransform.anchoredPosition = new Vector2(0, -152f); sep.rectTransform.sizeDelta = new Vector2(-pad * 2f, 1f);
 
-            float contentW = 848f;
-            for (int t = 0; t < 3; t++)
+            for (int t = 0; t < 4; t++)
             {
                 var p = U.CreateRect($"TabPage_{t}", mrt, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-                    new Vector2(36f, -148f), new Vector2(contentW, 434f));
+                    new Vector2(pad, -170f), new Vector2(contentW, contentH));
                 _tabPages[t] = p.gameObject;
+                var pageBg = U.CreatePanel("PageBg", p, new Color(1f, 1f, 1f, 0.022f));
+                pageBg.rectTransform.anchorMin = Vector2.zero; pageBg.rectTransform.anchorMax = Vector2.one; pageBg.rectTransform.sizeDelta = Vector2.zero;
+                U.AddHairlineBorder(p, U.Hairline, 1f);
             }
 
             BuildTabGraphics(_tabPages[0].transform, contentW);
             BuildTabAudioControls(_tabPages[1].transform, contentW);
             BuildTabKeybinds(_tabPages[2].transform, contentW);
+            BuildArmoryTab(_tabPages[3].transform, contentW, contentH);
 
-            // 底部按钮栏（主菜单版 / 战斗暂停版）
+            // 底部按钮栏背景与分离线（主菜单版 / 战斗暂停版）
+            var footerBg = U.CreatePanel("FooterBg", mrt, new Color(0f, 0f, 0f, 0.18f));
+            footerBg.rectTransform.anchorMin = new Vector2(0, 0); footerBg.rectTransform.anchorMax = new Vector2(1, 0); footerBg.rectTransform.pivot = new Vector2(0.5f, 0);
+            footerBg.rectTransform.anchoredPosition = Vector2.zero; footerBg.rectTransform.sizeDelta = new Vector2(0, 92f);
+
             var sepBot = U.CreatePanel("SepBot", mrt, U.Hairline);
             sepBot.rectTransform.anchorMin = new Vector2(0, 0); sepBot.rectTransform.anchorMax = new Vector2(1, 0); sepBot.rectTransform.pivot = new Vector2(0.5f, 0);
-            sepBot.rectTransform.anchoredPosition = new Vector2(0, 82f); sepBot.rectTransform.sizeDelta = new Vector2(-72f, 1f);
+            sepBot.rectTransform.anchoredPosition = new Vector2(0, 92f); sepBot.rectTransform.sizeDelta = new Vector2(-pad * 2f, 1f);
 
-            var fTitle = U.CreateRect("FooterTitle", mrt, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 20f), new Vector2(-72f, 48f));
+            var fTitle = U.CreateRect("FooterTitle", mrt, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 22f), new Vector2(-pad * 2f, 50f));
             _footerTitleRow = fTitle.gameObject;
             var bBackTitle = U.CreateCleanButton("BtnBackTitle", fTitle, "返回主菜单", U.AccentTeal, true, () =>
             {
@@ -88,7 +119,7 @@ namespace CyberKnight
             }, out _, out _, out _, 17);
             SetRowBtn(bResetTitle.GetComponent<RectTransform>(), 1, 2, 16f);
 
-            var fPause = U.CreateRect("FooterPause", mrt, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 20f), new Vector2(-72f, 48f));
+            var fPause = U.CreateRect("FooterPause", mrt, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 22f), new Vector2(-pad * 2f, 50f));
             _footerPauseRow = fPause.gameObject;
             var bResume = U.CreateCleanButton("BtnResume", fPause, "继续战斗", U.AccentTeal, true, () =>
             {
@@ -114,7 +145,32 @@ namespace CyberKnight
             var bQuit = U.CreateCleanButton("BtnQuitPause", fPause, "退出游戏", U.AccentCoral, false, QuitGame, out _, out _, out _, 17);
             SetRowBtn(bQuit.GetComponent<RectTransform>(), 3, 4, 14f);
 
+            AddCornerBrackets(mrt, new Color(0.18f, 0.88f, 0.84f, 0.55f), 10f, 22f, 1.5f);
+
             _settingsRoot.SetActive(false);
+        }
+
+        private static void AddCornerBrackets(Transform parent, Color color, float inset, float length, float thickness)
+        {
+            for (int c = 0; c < 4; c++)
+            {
+                float ax = (c & 1) == 0 ? 0f : 1f;
+                float ay = c < 2 ? 1f : 0f;
+                Vector2 anchor = new Vector2(ax, ay);
+                Vector2 pos = new Vector2(ax == 0f ? inset : -inset, ay == 1f ? -inset : inset);
+
+                var h = U.CreatePanel($"CornerH_{c}", parent, color);
+                h.rectTransform.anchorMin = h.rectTransform.anchorMax = anchor;
+                h.rectTransform.pivot = anchor;
+                h.rectTransform.anchoredPosition = pos;
+                h.rectTransform.sizeDelta = new Vector2(length, thickness);
+
+                var v = U.CreatePanel($"CornerV_{c}", parent, color);
+                v.rectTransform.anchorMin = v.rectTransform.anchorMax = anchor;
+                v.rectTransform.pivot = anchor;
+                v.rectTransform.anchoredPosition = pos;
+                v.rectTransform.sizeDelta = new Vector2(thickness, length);
+            }
         }
 
         private static void SetRowBtn(RectTransform rt, int idx, int count, float gap)
@@ -306,14 +362,16 @@ namespace CyberKnight
 
         private void SwitchSettingsTab(int tab)
         {
-            _settingsTab = Mathf.Clamp(tab, 0, 2);
+            _settingsTab = Mathf.Clamp(tab, 0, 3);
             _rebindingSlot = RebindSlot.None;
-            Color[] cols = { U.AccentMint, U.AccentTeal, U.AccentViolet };
-            for (int i = 0; i < 3; i++)
+            Color[] cols = { U.AccentMint, U.AccentTeal, U.AccentViolet, U.AccentAmber };
+            for (int i = 0; i < 4; i++)
             {
                 if (_tabPages[i] != null) _tabPages[i].SetActive(i == _settingsTab);
                 U.StyleButtonActive(_tabBtnBgs[i], _tabBtnStrips[i], _tabBtnLabels[i], cols[i], active: i == _settingsTab);
             }
+            if (_settingsTab == 3) _armoryDirty = true;
+            if (_armoryPreview != null && _settingsTab != 3) _armoryPreview.SetVisible(false);
             if (_settingsBackdrop != null)
             {
                 _settingsBackdrop.color = new Color(0.012f, 0.018f, 0.032f, _settingsTab == 0 ? 0.36f : 0.72f);

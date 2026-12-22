@@ -136,15 +136,15 @@ namespace CyberKnight
         private readonly Image[] _chestBtnBgs = new Image[3];
         private readonly Image[] _chestBtnStrips = new Image[3];
 
-        // 4. 三分页设置/暂停面板
+        // 4. 四分页设置/暂停面板
         private GameObject _settingsRoot;
         private Image _settingsBackdrop;
         private Text _settingsHeaderTitle;
         private Text _settingsHeaderHint;
-        private readonly GameObject[] _tabPages = new GameObject[3];
-        private readonly Image[] _tabBtnBgs = new Image[3];
-        private readonly Image[] _tabBtnStrips = new Image[3];
-        private readonly Text[] _tabBtnLabels = new Text[3];
+        private readonly GameObject[] _tabPages = new GameObject[4];
+        private readonly Image[] _tabBtnBgs = new Image[4];
+        private readonly Image[] _tabBtnStrips = new Image[4];
+        private readonly Text[] _tabBtnLabels = new Text[4];
         private GameObject _footerTitleRow;
         private GameObject _footerPauseRow;
 
@@ -291,6 +291,7 @@ namespace CyberKnight
 
         private void OnDestroy()
         {
+            if (_armoryPreview != null) Destroy(_armoryPreview.gameObject);
             if (_canvas != null) Destroy(_canvas.gameObject);
             if (_uiCam != null) Destroy(_uiCam.gameObject);
         }
@@ -696,8 +697,13 @@ namespace CyberKnight
                 _settingsHeaderHint.text = inTitle ? "实时自动保存" : "按 ESC 返回战斗";
                 _footerTitleRow.SetActive(inTitle);
                 _footerPauseRow.SetActive(!inTitle);
+                _armoryDirty = true;
+                if (_pistol != null) _armorySelectedSlot = Mathf.Clamp(_pistol.ActiveSlotIndex, 0, 1);
             }
             _wasSettingsOpen = showSettings;
+
+            // 武器档案页的 3D 预览：页面隐藏时关闭预览相机，只在本页显示时渲染
+            UpdateArmoryPreview(showSettings && _settingsTab == 3);
 
             if (showChest && !_wasChestOpen) RefreshChestOverlayData();
             _wasChestOpen = showChest;

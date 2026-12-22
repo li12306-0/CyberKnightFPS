@@ -16,6 +16,12 @@ namespace CyberKnight
         public float HealthNormalized => maxHp > 0 ? Mathf.Clamp01((float)CurrentHp / maxHp) : 0f;
         public bool IsDamaged => CurrentHp > 0 && CurrentHp < maxHp;
         public virtual Vector3 HealthBarWorldPos => transform.position + Vector3.up * 1.35f;
+
+        // 带护盾的敌人（盾兵 / 加特林精英 / 磁暴猎手）：头顶血条同时显示护盾层，
+        // 并且护盾受损时也会显示血条，避免“打盾时血条完全不动、像打不掉血”。
+        public virtual bool UsesShield => false;
+        public virtual float ShieldNormalized => 0f;
+        public bool ShowOverheadBar => IsDamaged || (UsesShield && ShieldNormalized < 0.999f);
         protected virtual EnemyVisualTheme VisualTheme => EnemyVisualTheme.DroneMagenta;
 
         public event Action<EnemyBase> OnDied;
@@ -131,7 +137,41 @@ namespace CyberKnight
             }
 
             OnDied?.Invoke(this);
+            TryDropMonsterCore();
             Destroy(gameObject);
+        }
+
+        private void TryDropMonsterCore()
+        {
+            // 精英怪 100% 必掉且仅掉 1 颗专属精英核心；普通怪低概率（18%~22%）掉落对应自身能力的小怪核心
+            if (this is CyberVoltStalker)
+                MonsterCorePickup.Spawn(transform.position, MonsterCoreId.VoltArcChain);
+            else if (this is CyberGatlingElite)
+                MonsterCorePickup.Spawn(transform.position, MonsterCoreId.VulcanOverheat);
+            else if (this is CyberAegisGuard && UnityEngine.Random.value < 0.22f)
+                MonsterCorePickup.Spawn(transform.position, MonsterCoreId.AegisGunShield);
+            else if (this is HoverDrone && UnityEngine.Random.value < 0.18f)
+                MonsterCorePickup.Spawn(transform.position, MonsterCoreId.DroneHoming);
+            else if (this is CyberTurret && UnityEngine.Random.value < 0.18f)
+                MonsterCorePickup.Spawn(transform.position, MonsterCoreId.TurretTriFan);
+            else if (this is CyberBlader && UnityEngine.Random.value < 0.18f)
+                MonsterCorePickup.Spawn(transform.position, MonsterCoreId.BladerSlash);
+        }
+
+        /// <summary>
+        /// 把 CharacterController 的位移拆成不超过 0.35m 的连续小步再移动。
+        /// 单帧位移过大（闪现、掉帧后的 Time.deltaTime 尖峰）时，CharacterController 的一次性扫掠
+        /// 有可能从薄墙/门缝中穿过去；拆步后每一小段都独立做碰撞扫掠，能从源头避免地面敌人穿墙。
+        /// </summary>
+        protected static void MoveControllerSafe(CharacterController cc, Vector3 motion)
+        {
+            if (cc == null || !cc.enabled) return;
+            const float MaxStep = 0.35f;
+            float dist = motion.magnitude;
+            if (dist <= 0.0001f) return;
+            int steps = Mathf.Clamp(Mathf.CeilToInt(dist / MaxStep), 1, 24);
+            Vector3 step = motion / steps;
+            for (int i = 0; i < steps; i++) cc.Move(step);
         }
 
         protected GameObject CreatePart(string name, PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Material mat, bool keepCollider = false)

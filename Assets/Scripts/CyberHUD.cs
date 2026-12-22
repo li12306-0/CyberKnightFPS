@@ -12,7 +12,7 @@ namespace CyberKnight
     /// 包含：左对齐电影主菜单、无框暗色渐变战斗 HUD、精简 Boss 血盾条、无字轨道炮细蓄力条、
     /// 宝箱 T2 三选一军械面板、三分页实时亮度预览设置面板、精简结算卡片与零 GC 伤害飘字池。
     /// </summary>
-    public class CyberHUD : MonoBehaviour
+    public partial class CyberHUD : MonoBehaviour
     {
         public static bool IsRebindingKey => _instance != null && _instance._rebindingSlot != RebindSlot.None;
 
@@ -37,6 +37,7 @@ namespace CyberKnight
             public GameObject Root;
             public RectTransform Rect;
             public Image Fill;
+            public Image ShieldFill;
         }
 
         private class EdgeChevronWidget
@@ -202,51 +203,6 @@ namespace CyberKnight
         // ============================================================
         // 外部静态通知接口（100% 兼容现有全部脚本调用）
         // ============================================================
-        public static void SpawnDamageNumber(Vector3 worldPos, int damage, bool isCrit = false, bool isShieldBonus = false)
-        {
-            if (_instance == null) return;
-            string txt = isShieldBonus
-                ? (isCrit ? $"破盾暴击 -{damage}" : $"破盾×1.5 -{damage}")
-                : (isCrit ? $"CRIT -{damage}" : $"-{damage}");
-            Color col = isShieldBonus ? U.AccentTeal : (isCrit ? U.AccentAmber : U.TextPrimary);
-            _instance.ActivatePopup(worldPos + Random.insideUnitSphere * 0.14f, txt, col, (isCrit || isShieldBonus) ? 26 : 20, (isCrit || isShieldBonus) ? 0.88f : 0.62f);
-        }
-
-        public static void SpawnFloatingBanner(Vector3 worldPos, string text, Color color)
-        {
-            if (_instance == null) return;
-            _instance.ActivatePopup(worldPos, text, color, 30, 1.25f);
-        }
-
-        public static void TriggerKillFeedback(Vector3 worldPos)
-        {
-            if (_instance == null) return;
-            _instance._killMarkerAlpha = 1f;
-            _instance.ActivatePopup(worldPos, "ELIMINATED", U.AccentCoral, 24, 0.90f);
-        }
-
-        private void ActivatePopup(Vector3 worldPos, string text, Color col, int fontSize, float life)
-        {
-            DamagePopupData chosen = null;
-            float lowestRem = float.MaxValue;
-            for (int i = 0; i < _popupPool.Count; i++)
-            {
-                if (!_popupPool[i].Active) { chosen = _popupPool[i]; break; }
-                if (_popupPool[i].TimeLeft < lowestRem) { lowestRem = _popupPool[i].TimeLeft; chosen = _popupPool[i]; }
-            }
-            if (chosen == null) return;
-
-            chosen.Active = true;
-            chosen.WorldPos = worldPos;
-            chosen.TimeLeft = life;
-            chosen.MaxTime = life;
-            chosen.BaseColor = col;
-            chosen.Label.text = text;
-            chosen.Label.fontSize = fontSize;
-            chosen.Label.color = col;
-            chosen.Label.gameObject.SetActive(true);
-        }
-
         // ============================================================
         // 初始化并构建全套原生 UGUI 层次树
         // ============================================================
@@ -375,14 +331,23 @@ namespace CyberKnight
                 var barGo = new GameObject($"EnemyBar_{i}", typeof(RectTransform));
                 barGo.transform.SetParent(markersLayer, false);
                 var brt = barGo.GetComponent<RectTransform>();
-                brt.sizeDelta = new Vector2(56f, 4f);
+                brt.sizeDelta = new Vector2(60f, 7f);
                 var bg = U.CreatePanel("Bg", brt, new Color(0.02f, 0.03f, 0.05f, 0.72f));
                 bg.rectTransform.anchorMin = Vector2.zero; bg.rectTransform.anchorMax = Vector2.one; bg.rectTransform.sizeDelta = Vector2.zero;
+                // 下层青色细条：护盾值（仅带盾敌人显示），上层珊瑚色：生命值
+                var shieldFill = U.CreatePanel("ShieldFill", brt, U.AccentTeal);
+                var srt = shieldFill.rectTransform;
+                srt.anchorMin = new Vector2(0f, 0f); srt.anchorMax = new Vector2(1f, 0.34f);
+                srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
+                shieldFill.type = Image.Type.Filled; shieldFill.fillMethod = Image.FillMethod.Horizontal;
+                shieldFill.fillAmount = 0f;
                 var fill = U.CreatePanel("Fill", brt, U.AccentCoral);
-                fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = Vector2.one; fill.rectTransform.sizeDelta = Vector2.zero;
+                var frt = fill.rectTransform;
+                frt.anchorMin = new Vector2(0f, 0.42f); frt.anchorMax = new Vector2(1f, 1f);
+                frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
                 fill.type = Image.Type.Filled; fill.fillMethod = Image.FillMethod.Horizontal;
                 barGo.SetActive(false);
-                _enemyBars.Add(new EnemyBarWidget { Root = barGo, Rect = brt, Fill = fill });
+                _enemyBars.Add(new EnemyBarWidget { Root = barGo, Rect = brt, Fill = fill, ShieldFill = shieldFill });
 
                 var chev = U.CreatePanel($"EdgeChev_{i}", markersLayer, new Color(1f, 0.35f, 0.42f, 0.52f), U.ChevronSprite);
                 chev.rectTransform.sizeDelta = new Vector2(20f, 20f);
@@ -668,654 +633,6 @@ namespace CyberKnight
             return img;
         }
 
-        // ============================================================
-        // 2. 瓦洛兰特 / 泰坦陨落风 3D 实景主菜单（左对齐极简构图）
-        // ============================================================
-        private void BuildTitleScreen()
-        {
-            var root = U.CreateStretch("TitleScreenRoot", _canvasRt);
-            _titleRoot = root.gameObject;
-
-            var scrim = U.CreatePanel("LeftScrim", root, new Color(0.025f, 0.036f, 0.058f, 0.88f), U.GradLeftSprite);
-            scrim.rectTransform.anchorMin = new Vector2(0, 0); scrim.rectTransform.anchorMax = new Vector2(0.55f, 1);
-            scrim.rectTransform.sizeDelta = Vector2.zero;
-
-            var col = U.CreateRect("TitleColumn", root, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f),
-                new Vector2(96f, 18f), new Vector2(540f, 520f));
-
-            var tag = U.CreateText("SectorTag", col, "ORBITAL SECTOR 09  //  TACTICAL SCI-FI FPS", 15, U.AccentTeal, TextAnchor.MiddleLeft, numeric: true, bold: true);
-            tag.rectTransform.anchorMin = new Vector2(0, 1); tag.rectTransform.anchorMax = new Vector2(1, 1); tag.rectTransform.pivot = new Vector2(0, 1);
-            tag.rectTransform.anchoredPosition = new Vector2(0, 0); tag.rectTransform.sizeDelta = new Vector2(0, 24f);
-
-            var hero = U.CreateText("HeroTitle", col, "CYBER KNIGHT", 72, U.TextPrimary, TextAnchor.MiddleLeft, numeric: true, bold: true);
-            hero.rectTransform.anchorMin = new Vector2(0, 1); hero.rectTransform.anchorMax = new Vector2(1, 1); hero.rectTransform.pivot = new Vector2(0, 1);
-            hero.rectTransform.anchoredPosition = new Vector2(-3f, -28f); hero.rectTransform.sizeDelta = new Vector2(0, 86f);
-
-            var line1 = U.CreatePanel("AccentLine1", col, U.AccentCoral);
-            line1.rectTransform.anchorMin = new Vector2(0, 1); line1.rectTransform.anchorMax = new Vector2(0, 1); line1.rectTransform.pivot = new Vector2(0, 1);
-            line1.rectTransform.anchoredPosition = new Vector2(0, -122f); line1.rectTransform.sizeDelta = new Vector2(110f, 4f);
-            var line2 = U.CreatePanel("AccentLine2", col, U.AccentTeal);
-            line2.rectTransform.anchorMin = new Vector2(0, 1); line2.rectTransform.anchorMax = new Vector2(0, 1); line2.rectTransform.pivot = new Vector2(0, 1);
-            line2.rectTransform.anchoredPosition = new Vector2(118f, -122f); line2.rectTransform.sizeDelta = new Vector2(46f, 4f);
-
-            var desc = U.CreateText("Desc", col, "高机动第一人称硬核科幻肉鸽 · 滑铲闪避 · 双武器构筑 · AEGIS-09 Boss 战", 17, U.TextMuted, TextAnchor.MiddleLeft);
-            desc.rectTransform.anchorMin = new Vector2(0, 1); desc.rectTransform.anchorMax = new Vector2(1, 1); desc.rectTransform.pivot = new Vector2(0, 1);
-            desc.rectTransform.anchoredPosition = new Vector2(0, -142f); desc.rectTransform.sizeDelta = new Vector2(0, 28f);
-
-            // 三个高端极简按钮
-            var btnPlay = U.CreateCleanButton("BtnPlay", col, "开始行动   //   DEPLOY", U.AccentCoral, primary: true, () =>
-            {
-                _titleSettingsOpen = false;
-                _room.StartGameFromTitle();
-            }, out _, out _, out _, fontSize: 20);
-            PlaceLeftBtn(btnPlay.GetComponent<RectTransform>(), -218f, 340f, 58f);
-
-            var btnSet = U.CreateCleanButton("BtnSettings", col, "系统与键位设置   //   SETTINGS", U.AccentTeal, primary: false, () =>
-            {
-                _titleSettingsOpen = true;
-                SyncSettingsControlsFromState();
-            }, out _, out _, out _, fontSize: 18);
-            PlaceLeftBtn(btnSet.GetComponent<RectTransform>(), -292f, 340f, 54f);
-
-            var btnQuit = U.CreateCleanButton("BtnQuit", col, "退出游戏   //   EXIT", U.TextMuted, primary: false, QuitGame, out _, out _, out _, fontSize: 18);
-            PlaceLeftBtn(btnQuit.GetComponent<RectTransform>(), -362f, 340f, 54f);
-
-            var foot = U.CreateText("Footer", root, "T1 赛博手枪  ·  T2 军械三选一（脉冲步枪 / 等离子霰弹枪 / 电磁轨炮）  ·  Boss: AEGIS-09", 14, U.TextDim, TextAnchor.MiddleLeft);
-            foot.rectTransform.anchorMin = new Vector2(0, 0); foot.rectTransform.anchorMax = new Vector2(0, 0); foot.rectTransform.pivot = new Vector2(0, 0);
-            foot.rectTransform.anchoredPosition = new Vector2(96f, 34f); foot.rectTransform.sizeDelta = new Vector2(720f, 24f);
-        }
-
-        private static void PlaceLeftBtn(RectTransform rt, float y, float w, float h)
-        {
-            rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0, 1);
-            rt.anchoredPosition = new Vector2(0, y);
-            rt.sizeDelta = new Vector2(w, h);
-        }
-
-        // ============================================================
-        // 3. 宝箱 T2 军械三选一毛玻璃卡片面板
-        // ============================================================
-        private void BuildChestOverlay()
-        {
-            var backdrop = U.CreatePanel("ChestOverlay", _canvasRt, new Color(0.015f, 0.022f, 0.038f, 0.78f), raycast: true);
-            backdrop.rectTransform.anchorMin = Vector2.zero; backdrop.rectTransform.anchorMax = Vector2.one; backdrop.rectTransform.sizeDelta = Vector2.zero;
-            _chestRoot = backdrop.gameObject;
-
-            var modal = U.CreatePanel("Modal", backdrop.transform, U.BgGlassDark);
-            var mrt = modal.rectTransform;
-            mrt.anchorMin = new Vector2(0.5f, 0.5f); mrt.anchorMax = new Vector2(0.5f, 0.5f);
-            mrt.sizeDelta = new Vector2(1060f, 560f);
-            U.AddHairlineBorder(mrt, U.Hairline, 1f);
-
-            var topBar = U.CreatePanel("TopBar", mrt, U.AccentAmber);
-            topBar.rectTransform.anchorMin = new Vector2(0, 1); topBar.rectTransform.anchorMax = new Vector2(1, 1); topBar.rectTransform.pivot = new Vector2(0.5f, 1);
-            topBar.rectTransform.sizeDelta = new Vector2(0, 3f);
-
-            var title = U.CreateText("Title", mrt, "军械补给箱  //  T2 武器三选一", 28, U.TextPrimary, TextAnchor.MiddleLeft, bold: true);
-            title.rectTransform.anchorMin = new Vector2(0, 1); title.rectTransform.anchorMax = new Vector2(1, 1); title.rectTransform.pivot = new Vector2(0, 1);
-            title.rectTransform.anchoredPosition = new Vector2(38f, -24f); title.rectTransform.sizeDelta = new Vector2(-76f, 36f);
-
-            _chestLoadoutText = U.CreateText("Loadout", mrt, "", 16, U.TextMuted, TextAnchor.MiddleLeft);
-            _chestLoadoutText.rectTransform.anchorMin = new Vector2(0, 1); _chestLoadoutText.rectTransform.anchorMax = new Vector2(1, 1); _chestLoadoutText.rectTransform.pivot = new Vector2(0, 1);
-            _chestLoadoutText.rectTransform.anchoredPosition = new Vector2(38f, -64f); _chestLoadoutText.rectTransform.sizeDelta = new Vector2(-76f, 26f);
-
-            float cardW = 310f;
-            float cardGap = 24f;
-            float startX = -cardW - cardGap;
-
-            for (int i = 0; i < 3; i++)
-            {
-                WeaponSpec spec = CyberPistol.GetSpec(_chestKinds[i]);
-                var card = U.CreatePanel($"Card_{i}", mrt, U.BgCardSubtle);
-                var crt = card.rectTransform;
-                crt.anchorMin = new Vector2(0.5f, 0.5f); crt.anchorMax = new Vector2(0.5f, 0.5f);
-                crt.anchoredPosition = new Vector2(startX + i * (cardW + cardGap), -12f);
-                crt.sizeDelta = new Vector2(cardW, 356f);
-                U.AddHairlineBorder(crt, U.Hairline, 1f);
-
-                var cTop = U.CreatePanel("AccentTop", crt, spec.AccentColor);
-                cTop.rectTransform.anchorMin = new Vector2(0, 1); cTop.rectTransform.anchorMax = new Vector2(1, 1); cTop.rectTransform.pivot = new Vector2(0.5f, 1);
-                cTop.rectTransform.sizeDelta = new Vector2(0, 3f);
-
-                var code = U.CreateText("Code", crt, $"{spec.TierTag} · {spec.CodeName}", 13, spec.AccentColor, TextAnchor.MiddleLeft, numeric: true, bold: true);
-                code.rectTransform.anchorMin = new Vector2(0, 1); code.rectTransform.anchorMax = new Vector2(1, 1); code.rectTransform.pivot = new Vector2(0, 1);
-                code.rectTransform.anchoredPosition = new Vector2(22f, -20f); code.rectTransform.sizeDelta = new Vector2(-44f, 20f);
-
-                var carried = U.CreatePanel("CarriedTag", crt, new Color(0.14f, 0.45f, 0.30f, 0.9f));
-                carried.rectTransform.anchorMin = new Vector2(1, 1); carried.rectTransform.anchorMax = new Vector2(1, 1); carried.rectTransform.pivot = new Vector2(1, 1);
-                carried.rectTransform.anchoredPosition = new Vector2(-18f, -18f); carried.rectTransform.sizeDelta = new Vector2(68f, 22f);
-                var cTxt = U.CreateText("Txt", carried.transform, "已携带", 12, U.AccentMint, TextAnchor.MiddleCenter, bold: true, shadow: false);
-                cTxt.rectTransform.anchorMin = Vector2.zero; cTxt.rectTransform.anchorMax = Vector2.one; cTxt.rectTransform.sizeDelta = Vector2.zero;
-                _chestCarriedTags[i] = carried.gameObject;
-
-                var wName = U.CreateText("WName", crt, spec.DisplayName, 24, U.TextPrimary, TextAnchor.MiddleLeft, bold: true);
-                wName.rectTransform.anchorMin = new Vector2(0, 1); wName.rectTransform.anchorMax = new Vector2(1, 1); wName.rectTransform.pivot = new Vector2(0, 1);
-                wName.rectTransform.anchoredPosition = new Vector2(22f, -44f); wName.rectTransform.sizeDelta = new Vector2(-44f, 32f);
-
-                var wDesc = U.CreateText("WDesc", crt, spec.RoleSummary, 15, U.TextMuted, TextAnchor.UpperLeft, shadow: false);
-                wDesc.horizontalOverflow = HorizontalWrapMode.Wrap;
-                wDesc.rectTransform.anchorMin = new Vector2(0, 1); wDesc.rectTransform.anchorMax = new Vector2(1, 1); wDesc.rectTransform.pivot = new Vector2(0, 1);
-                wDesc.rectTransform.anchoredPosition = new Vector2(22f, -84f); wDesc.rectTransform.sizeDelta = new Vector2(-44f, 48f);
-
-                // 三项属性精简条
-                int burstDmg = spec.Kind == WeaponKind.RailSniper ? 260 : spec.DamagePerPellet * spec.PelletCount;
-                string dmgStr = spec.Kind == WeaponKind.RailSniper ? "55 ~ 260"
-                              : (spec.PelletCount > 1 ? $"{spec.DamagePerPellet} × {spec.PelletCount}" : $"{spec.DamagePerPellet}");
-                BuildWeaponStatMiniBar(crt, 148f, "单次火力", dmgStr, Mathf.Clamp01(burstDmg / 140f), spec.AccentColor);
-                BuildWeaponStatMiniBar(crt, 194f, "射击频率", $"{(1f / spec.FireRate):F1}/秒", Mathf.Clamp01((1f / spec.FireRate) / 12f), spec.AccentColor);
-                BuildWeaponStatMiniBar(crt, 240f, "弹匣容量", $"{spec.MaxAmmo} / ∞", Mathf.Clamp01(spec.MaxAmmo / 30f), spec.AccentColor);
-
-                WeaponKind capturedKind = spec.Kind;
-                var btn = U.CreateCleanButton($"Pick_{i}", crt, "装备", spec.AccentColor, primary: true, () =>
-                {
-                    _room.SelectChestWeapon(capturedKind);
-                }, out _chestBtnLabels[i], out _chestBtnBgs[i], out _chestBtnStrips[i], fontSize: 16);
-                var brt = btn.GetComponent<RectTransform>();
-                brt.anchorMin = new Vector2(0, 0); brt.anchorMax = new Vector2(1, 0); brt.pivot = new Vector2(0.5f, 0);
-                brt.anchoredPosition = new Vector2(0, 18f); brt.sizeDelta = new Vector2(-36f, 44f);
-            }
-
-            var closeBtn = U.CreateCleanButton("BtnCloseChest", mrt, "暂不更换 / 返回  (Esc)", U.TextMuted, primary: false, () =>
-            {
-                _room.CloseChestMenu();
-            }, out _, out _, out _, fontSize: 16);
-            var clRt = closeBtn.GetComponent<RectTransform>();
-            clRt.anchorMin = new Vector2(0.5f, 0); clRt.anchorMax = new Vector2(0.5f, 0); clRt.pivot = new Vector2(0.5f, 0);
-            clRt.anchoredPosition = new Vector2(0, 22f); clRt.sizeDelta = new Vector2(260f, 44f);
-
-            _chestRoot.SetActive(false);
-        }
-
-        private void BuildWeaponStatMiniBar(Transform parent, float yTop, string label, string val, float norm, Color accent)
-        {
-            var l = U.CreateText("L_" + label, parent, label, 14, U.TextMuted, TextAnchor.MiddleLeft, shadow: false);
-            l.rectTransform.anchorMin = new Vector2(0, 1); l.rectTransform.anchorMax = new Vector2(0.55f, 1); l.rectTransform.pivot = new Vector2(0, 1);
-            l.rectTransform.anchoredPosition = new Vector2(22f, -yTop); l.rectTransform.sizeDelta = new Vector2(0, 20f);
-
-            var v = U.CreateText("V_" + label, parent, val, 14, U.TextPrimary, TextAnchor.MiddleRight, numeric: true, bold: true, shadow: false);
-            v.rectTransform.anchorMin = new Vector2(0.45f, 1); v.rectTransform.anchorMax = new Vector2(1, 1); v.rectTransform.pivot = new Vector2(1, 1);
-            v.rectTransform.anchoredPosition = new Vector2(-22f, -yTop); v.rectTransform.sizeDelta = new Vector2(0, 20f);
-
-            var bg = U.CreatePanel("Bg_" + label, parent, new Color(1f, 1f, 1f, 0.10f));
-            bg.rectTransform.anchorMin = new Vector2(0, 1); bg.rectTransform.anchorMax = new Vector2(1, 1); bg.rectTransform.pivot = new Vector2(0.5f, 1);
-            bg.rectTransform.anchoredPosition = new Vector2(0, -(yTop + 24f)); bg.rectTransform.sizeDelta = new Vector2(-44f, 5f);
-
-            var fill = U.CreatePanel("Fill", bg.transform, accent);
-            fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(norm), 1f); fill.rectTransform.sizeDelta = Vector2.zero;
-        }
-
-        private void RefreshChestOverlayData()
-        {
-            string slot0 = CyberPistol.GetSpec(_pistol.GetSlotWeapon(0)).DisplayName;
-            string slot1 = _pistol.CarriedCount >= 2 ? CyberPistol.GetSpec(_pistol.GetSlotWeapon(1)).DisplayName : "空槽位（可直接收入）";
-            string m0 = _pistol.ActiveSlotIndex == 0 ? "★ " : "";
-            string m1 = (_pistol.CarriedCount >= 2 && _pistol.ActiveSlotIndex == 1) ? "★ " : "";
-            _chestLoadoutText.text = $"最多携带 2 把武器   |   槽位 1：{m0}{slot0}   |   槽位 2：{m1}{slot1}";
-
-            for (int i = 0; i < 3; i++)
-            {
-                WeaponSpec spec = CyberPistol.GetSpec(_chestKinds[i]);
-                bool carried = _pistol.HasWeapon(spec.Kind);
-                _chestCarriedTags[i].SetActive(carried);
-                string btnTxt = carried ? "立即切出该武器"
-                              : (_pistol.CarriedCount < 2 ? "收入 2 号槽并装备" : $"替换手持 [{_pistol.ActiveSpec.DisplayName}]");
-                _chestBtnLabels[i].text = btnTxt;
-                U.StyleButtonActive(_chestBtnBgs[i], _chestBtnStrips[i], _chestBtnLabels[i], spec.AccentColor, active: !carried);
-            }
-        }
-
-        // ============================================================
-        // 4. 清爽三分页 Esc 暂停与设置面板（支持实时拖动预览场景亮度！）
-        // ============================================================
-        private void BuildSettingsOverlay()
-        {
-            _settingsBackdrop = U.CreatePanel("SettingsOverlay", _canvasRt, new Color(0.012f, 0.018f, 0.032f, 0.50f), raycast: true);
-            _settingsBackdrop.rectTransform.anchorMin = Vector2.zero; _settingsBackdrop.rectTransform.anchorMax = Vector2.one; _settingsBackdrop.rectTransform.sizeDelta = Vector2.zero;
-            _settingsRoot = _settingsBackdrop.gameObject;
-
-            var modal = U.CreatePanel("SettingsModal", _settingsBackdrop.transform, U.BgGlassDark);
-            var mrt = modal.rectTransform;
-            mrt.anchorMin = new Vector2(0.5f, 0.5f); mrt.anchorMax = new Vector2(0.5f, 0.5f);
-            mrt.sizeDelta = new Vector2(920f, 680f);
-            U.AddHairlineBorder(mrt, U.Hairline, 1f);
-
-            var topStripe = U.CreatePanel("TopStripe", mrt, U.AccentTeal);
-            topStripe.rectTransform.anchorMin = new Vector2(0, 1); topStripe.rectTransform.anchorMax = new Vector2(1, 1); topStripe.rectTransform.pivot = new Vector2(0.5f, 1);
-            topStripe.rectTransform.sizeDelta = new Vector2(0, 3f);
-
-            _settingsHeaderTitle = U.CreateText("HeaderTitle", mrt, "PAUSED  //  暂停与设置", 26, U.TextPrimary, TextAnchor.MiddleLeft, bold: true);
-            _settingsHeaderTitle.rectTransform.anchorMin = new Vector2(0, 1); _settingsHeaderTitle.rectTransform.anchorMax = new Vector2(0.7f, 1); _settingsHeaderTitle.rectTransform.pivot = new Vector2(0, 1);
-            _settingsHeaderTitle.rectTransform.anchoredPosition = new Vector2(36f, -22f); _settingsHeaderTitle.rectTransform.sizeDelta = new Vector2(0, 34f);
-
-            _settingsHeaderHint = U.CreateText("HeaderHint", mrt, "按 ESC 返回战斗", 15, U.TextMuted, TextAnchor.MiddleRight);
-            _settingsHeaderHint.rectTransform.anchorMin = new Vector2(0.65f, 1); _settingsHeaderHint.rectTransform.anchorMax = new Vector2(1, 1); _settingsHeaderHint.rectTransform.pivot = new Vector2(1, 1);
-            _settingsHeaderHint.rectTransform.anchoredPosition = new Vector2(-36f, -26f); _settingsHeaderHint.rectTransform.sizeDelta = new Vector2(0, 26f);
-
-            // 三分页顶栏（画面与亮度 / 音频与操控 / 快捷键绑定）
-            string[] tabTitles = { "画面与亮度", "音频与操控", "快捷键绑定" };
-            Color[] tabCols = { U.AccentMint, U.AccentTeal, U.AccentViolet };
-            float tabW = 272f;
-            float tabGap = 16f;
-            for (int t = 0; t < 3; t++)
-            {
-                int idx = t;
-                var tb = U.CreateCleanButton($"Tab_{t}", mrt, tabTitles[t], tabCols[t], primary: t == 0, () => SwitchSettingsTab(idx),
-                    out _tabBtnLabels[t], out _tabBtnBgs[t], out _tabBtnStrips[t], fontSize: 17);
-                var trt = tb.GetComponent<RectTransform>();
-                trt.anchorMin = new Vector2(0, 1); trt.anchorMax = new Vector2(0, 1); trt.pivot = new Vector2(0, 1);
-                trt.anchoredPosition = new Vector2(36f + t * (tabW + tabGap), -72f);
-                trt.sizeDelta = new Vector2(tabW, 44f);
-            }
-
-            var sep = U.CreatePanel("Sep", mrt, U.Hairline);
-            sep.rectTransform.anchorMin = new Vector2(0, 1); sep.rectTransform.anchorMax = new Vector2(1, 1); sep.rectTransform.pivot = new Vector2(0.5f, 1);
-            sep.rectTransform.anchoredPosition = new Vector2(0, -130f); sep.rectTransform.sizeDelta = new Vector2(-72f, 1f);
-
-            float contentW = 848f;
-            for (int t = 0; t < 3; t++)
-            {
-                var p = U.CreateRect($"TabPage_{t}", mrt, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-                    new Vector2(36f, -148f), new Vector2(contentW, 434f));
-                _tabPages[t] = p.gameObject;
-            }
-
-            BuildTabGraphics(_tabPages[0].transform, contentW);
-            BuildTabAudioControls(_tabPages[1].transform, contentW);
-            BuildTabKeybinds(_tabPages[2].transform, contentW);
-
-            // 底部按钮栏（主菜单版 / 战斗暂停版）
-            var sepBot = U.CreatePanel("SepBot", mrt, U.Hairline);
-            sepBot.rectTransform.anchorMin = new Vector2(0, 0); sepBot.rectTransform.anchorMax = new Vector2(1, 0); sepBot.rectTransform.pivot = new Vector2(0.5f, 0);
-            sepBot.rectTransform.anchoredPosition = new Vector2(0, 82f); sepBot.rectTransform.sizeDelta = new Vector2(-72f, 1f);
-
-            var fTitle = U.CreateRect("FooterTitle", mrt, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 20f), new Vector2(-72f, 48f));
-            _footerTitleRow = fTitle.gameObject;
-            var bBackTitle = U.CreateCleanButton("BtnBackTitle", fTitle, "返回主菜单", U.AccentTeal, true, () =>
-            {
-                _rebindingSlot = RebindSlot.None;
-                _titleSettingsOpen = false;
-            }, out _, out _, out _, 17);
-            SetRowBtn(bBackTitle.GetComponent<RectTransform>(), 0, 2, 16f);
-            var bResetTitle = U.CreateCleanButton("BtnResetTitle", fTitle, "恢复默认设置", U.AccentAmber, false, () =>
-            {
-                _rebindingSlot = RebindSlot.None;
-                CyberSettings.ResetDefaults();
-                SyncSettingsControlsFromState();
-            }, out _, out _, out _, 17);
-            SetRowBtn(bResetTitle.GetComponent<RectTransform>(), 1, 2, 16f);
-
-            var fPause = U.CreateRect("FooterPause", mrt, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 20f), new Vector2(-72f, 48f));
-            _footerPauseRow = fPause.gameObject;
-            var bResume = U.CreateCleanButton("BtnResume", fPause, "继续战斗", U.AccentTeal, true, () =>
-            {
-                _rebindingSlot = RebindSlot.None;
-                _player.SetPaused(false);
-            }, out _, out _, out _, 17);
-            SetRowBtn(bResume.GetComponent<RectTransform>(), 0, 4, 14f);
-
-            var bRestart = U.CreateCleanButton("BtnRestart", fPause, "重新开始", U.AccentAmber, false, () =>
-            {
-                _rebindingSlot = RebindSlot.None;
-                _room.StartNewRun();
-            }, out _, out _, out _, 17);
-            SetRowBtn(bRestart.GetComponent<RectTransform>(), 1, 4, 14f);
-
-            var bMain = U.CreateCleanButton("BtnMainMenu", fPause, "返回主菜单", U.TextMuted, false, () =>
-            {
-                _rebindingSlot = RebindSlot.None;
-                _room.EnterTitleScreen();
-            }, out _, out _, out _, 17);
-            SetRowBtn(bMain.GetComponent<RectTransform>(), 2, 4, 14f);
-
-            var bQuit = U.CreateCleanButton("BtnQuitPause", fPause, "退出游戏", U.AccentCoral, false, QuitGame, out _, out _, out _, 17);
-            SetRowBtn(bQuit.GetComponent<RectTransform>(), 3, 4, 14f);
-
-            _settingsRoot.SetActive(false);
-        }
-
-        private static void SetRowBtn(RectTransform rt, int idx, int count, float gap)
-        {
-            float frac = 1f / count;
-            rt.anchorMin = new Vector2(idx * frac, 0);
-            rt.anchorMax = new Vector2((idx + 1) * frac, 1);
-            rt.offsetMin = new Vector2(idx == 0 ? 0f : gap * 0.5f, 0f);
-            rt.offsetMax = new Vector2(idx == count - 1 ? 0f : -gap * 0.5f, 0f);
-        }
-
-        private void BuildTabGraphics(Transform parent, float w)
-        {
-            float y = 0f;
-            _slBright = U.CreateSliderRow(parent, y, w, "场景环境亮度（拖动实时预览背后空间站明暗）", 0.60f, 1.80f, CyberSettings.EnvironmentBrightness,
-                U.AccentAmber, v => $"{Mathf.RoundToInt(v * 100f)}%", v =>
-                {
-                    CyberSettings.EnvironmentBrightness = v;
-                    CyberSettings.ApplyBrightnessNow();
-                    CyberSettings.Save();
-                }, out _valBright);
-            y += 54f;
-
-            _slRenderScale = U.CreateSliderRow(parent, y, w, "3D 动态渲染精度（核显提帧神器 · 文字永远 100% 锐利）", 0.60f, 1.00f, CyberSettings.RenderScale,
-                U.AccentMint, v => $"{Mathf.RoundToInt(v * 100f)}%", v =>
-                {
-                    CyberSettings.RenderScale = v;
-                    CyberRenderScale.Refresh();
-                    CyberSettings.Save();
-                }, out _valRenderScale);
-            y += 56f;
-
-            var qLbl = U.CreateText("QLbl", parent, "四档实时画质预设", 16, U.TextPrimary, TextAnchor.MiddleLeft, shadow: false);
-            qLbl.rectTransform.anchorMin = new Vector2(0, 1); qLbl.rectTransform.anchorMax = new Vector2(1, 1); qLbl.rectTransform.pivot = new Vector2(0, 1);
-            qLbl.rectTransform.anchoredPosition = new Vector2(0, -y); qLbl.rectTransform.sizeDelta = new Vector2(0, 22f);
-            y += 26f;
-
-            string[] qNames = { "极速 (Low)", "流畅 (Med)", "高清 (High)", "极致 (Ultra)" };
-            Color[] qCols = { U.AccentMint, U.AccentTeal, U.AccentAmber, U.AccentCoral };
-            float qGap = 12f;
-            float qW = (w - qGap * 3f) / 4f;
-            for (int qi = 0; qi < 4; qi++)
-            {
-                QualityPreset preset = (QualityPreset)qi;
-                var qb = U.CreateCleanButton($"Qual_{qi}", parent, qNames[qi], qCols[qi], primary: CyberSettings.QualityLevel == preset, () =>
-                {
-                    CyberSettings.QualityLevel = preset;
-                    CyberSettings.Save();
-                    RefreshQualityButtons();
-                }, out _qualLabels[qi], out _qualBgs[qi], out _qualStrips[qi], fontSize: 16);
-                var qrt = qb.GetComponent<RectTransform>();
-                qrt.anchorMin = new Vector2(0, 1); qrt.anchorMax = new Vector2(0, 1); qrt.pivot = new Vector2(0, 1);
-                qrt.anchoredPosition = new Vector2(qi * (qW + qGap), -y);
-                qrt.sizeDelta = new Vector2(qW, 38f);
-            }
-            y += 42f;
-
-            _qualSummaryText = U.CreateText("QSum", parent, CyberSettings.GetQualitySummary(CyberSettings.QualityLevel), 14, U.TextMuted, TextAnchor.MiddleLeft, shadow: false);
-            _qualSummaryText.rectTransform.anchorMin = new Vector2(0, 1); _qualSummaryText.rectTransform.anchorMax = new Vector2(1, 1); _qualSummaryText.rectTransform.pivot = new Vector2(0, 1);
-            _qualSummaryText.rectTransform.anchoredPosition = new Vector2(2f, -y); _qualSummaryText.rectTransform.sizeDelta = new Vector2(0, 20f);
-            y += 28f;
-
-            _slFov = U.CreateSliderRow(parent, y, w, "基础视野（垂直 FOV）", 55f, 80f, CyberSettings.BaseFov,
-                U.AccentTeal, v => $"{Mathf.RoundToInt(v)}°", v =>
-                {
-                    CyberSettings.BaseFov = v;
-                    CyberSettings.Save();
-                }, out _valFov);
-            y += 56f;
-
-            U.CreateToggleRow(parent, y, w, "防晕 3D 舒适模式（稳视野 / 去倾斜 / 减晃动）", CyberSettings.AntiMotionSickness, U.AccentMint, v =>
-            {
-                CyberSettings.AntiMotionSickness = v; CyberSettings.Save();
-            }, out _tgAntiMsPill, out _tgAntiMsKnob, out _tgAntiMsTxt);
-            y += 42f;
-
-            U.CreateToggleRow(parent, y, w, "垂直同步稳帧（VSync，消除画面撕裂）", CyberSettings.VSyncEnabled, U.AccentTeal, v =>
-            {
-                CyberSettings.VSyncEnabled = v; CyberSettings.Save();
-            }, out _tgVsyncPill, out _tgVsyncKnob, out _tgVsyncTxt);
-            y += 42f;
-
-            U.CreateToggleRow(parent, y, w, "右上角显示轻量实时帧率 (FPS)", CyberSettings.ShowFps, U.AccentMint, v =>
-            {
-                CyberSettings.ShowFps = v; CyberSettings.Save();
-            }, out _tgFpsPill, out _tgFpsKnob, out _tgFpsTxt);
-        }
-
-        private void BuildTabAudioControls(Transform parent, float w)
-        {
-            float y = 0f;
-            _slMaster = U.CreateSliderRow(parent, y, w, "总音量 (Master)", 0f, 1f, CyberSettings.MasterVolume,
-                U.AccentTeal, v => $"{Mathf.RoundToInt(v * 100f)}%", v => { CyberSettings.MasterVolume = v; CyberSettings.Save(); }, out _valMaster);
-            y += 62f;
-
-            _slSfx = U.CreateSliderRow(parent, y, w, "战斗音效 (SFX)", 0f, 1f, CyberSettings.SfxVolume,
-                U.AccentTeal, v => $"{Mathf.RoundToInt(v * 100f)}%", v => { CyberSettings.SfxVolume = v; CyberSettings.Save(); }, out _valSfx);
-            y += 62f;
-
-            _slBgm = U.CreateSliderRow(parent, y, w, "背景音乐 (BGM)", 0f, 1f, CyberSettings.BgmVolume,
-                U.AccentTeal, v => $"{Mathf.RoundToInt(v * 100f)}%", v => { CyberSettings.BgmVolume = v; CyberSettings.Save(); }, out _valBgm);
-            y += 72f;
-
-            _slSens = U.CreateSliderRow(parent, y, w, "鼠标灵敏度", 0.3f, 4.5f, CyberSettings.MouseSensitivity,
-                U.AccentAmber, v => $"{v:F2}", v => { CyberSettings.MouseSensitivity = v; CyberSettings.Save(); }, out _valSens);
-            y += 62f;
-
-            _slAds = U.CreateSliderRow(parent, y, w, "右键瞄准灵敏度倍率", 0.2f, 1.0f, CyberSettings.AdsSensitivityMultiplier,
-                U.AccentAmber, v => $"{v:F2}x", v => { CyberSettings.AdsSensitivityMultiplier = v; CyberSettings.Save(); }, out _valAds);
-            y += 66f;
-
-            U.CreateToggleRow(parent, y, w, "反转鼠标 Y 轴", CyberSettings.InvertMouseY, U.AccentTeal, v =>
-            {
-                CyberSettings.InvertMouseY = v; CyberSettings.Save();
-            }, out _tgInvYPill, out _tgInvYKnob, out _tgInvYTxt);
-            y += 46f;
-
-            U.CreateToggleRow(parent, y, w, "显示受损敌人血条与屏幕边缘方向箭头", CyberSettings.ShowEnemyMarkers, U.AccentTeal, v =>
-            {
-                CyberSettings.ShowEnemyMarkers = v; CyberSettings.Save();
-            }, out _tgMarkerPill, out _tgMarkerKnob, out _tgMarkerTxt);
-        }
-
-        private void BuildTabKeybinds(Transform parent, float w)
-        {
-            var hint = U.CreateText("KbHint", parent, "点击右侧按键框后按任意键位完成绑定（支持鼠标侧键/右键，Esc 取消）", 15, U.TextMuted, TextAnchor.MiddleLeft, shadow: false);
-            hint.rectTransform.anchorMin = new Vector2(0, 1); hint.rectTransform.anchorMax = new Vector2(1, 1); hint.rectTransform.pivot = new Vector2(0, 1);
-            hint.rectTransform.anchoredPosition = new Vector2(0, 0); hint.rectTransform.sizeDelta = new Vector2(0, 24f);
-
-            float colGap = 36f;
-            float colW = (w - colGap) * 0.5f;
-
-            var leftSlots = new (string name, RebindSlot slot)[]
-            {
-                ("快跑 (Sprint)", RebindSlot.Sprint),
-                ("战术冲刺 (Dash)", RebindSlot.Slide),
-                ("精确瞄准 (Aim)", RebindSlot.Aim),
-                ("换子弹 (Reload)", RebindSlot.Reload),
-            };
-            var rightSlots = new (string name, RebindSlot slot)[]
-            {
-                ("开启宝箱 (Interact)", RebindSlot.Interact),
-                ("跳跃 (Jump)", RebindSlot.Jump),
-                ("静音音乐 (Mute BGM)", RebindSlot.MuteBgm),
-                ("重开本局 (Restart)", RebindSlot.Restart),
-            };
-
-            for (int i = 0; i < 4; i++)
-            {
-                BuildKeybindRow(parent, 0f, 44f + i * 58f, colW, leftSlots[i].name, leftSlots[i].slot);
-                BuildKeybindRow(parent, colW + colGap, 44f + i * 58f, colW, rightSlots[i].name, rightSlots[i].slot);
-            }
-
-            _sharedKeyTipText = U.CreateText("SharedTip", parent, "", 15, U.TextMuted, TextAnchor.MiddleLeft, shadow: false);
-            _sharedKeyTipText.rectTransform.anchorMin = new Vector2(0, 1); _sharedKeyTipText.rectTransform.anchorMax = new Vector2(1, 1); _sharedKeyTipText.rectTransform.pivot = new Vector2(0, 1);
-            _sharedKeyTipText.rectTransform.anchoredPosition = new Vector2(0, -296f); _sharedKeyTipText.rectTransform.sizeDelta = new Vector2(0, 28f);
-
-            var resetBtn = U.CreateCleanButton("BtnResetKb", parent, "恢复全部默认键位与设置", U.AccentAmber, false, () =>
-            {
-                _rebindingSlot = RebindSlot.None;
-                CyberSettings.ResetDefaults();
-                SyncSettingsControlsFromState();
-            }, out _, out _, out _, 16);
-            var rrt = resetBtn.GetComponent<RectTransform>();
-            rrt.anchorMin = new Vector2(1, 1); rrt.anchorMax = new Vector2(1, 1); rrt.pivot = new Vector2(1, 1);
-            rrt.anchoredPosition = new Vector2(0, -342f); rrt.sizeDelta = new Vector2(240f, 44f);
-        }
-
-        private void BuildKeybindRow(Transform parent, float x, float y, float w, string label, RebindSlot slot)
-        {
-            var row = U.CreateRect($"Kb_{slot}", parent, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-                new Vector2(x, -y), new Vector2(w, 44f));
-
-            var lbl = U.CreateText("Lbl", row, label, 16, U.TextPrimary, TextAnchor.MiddleLeft, shadow: false);
-            lbl.rectTransform.anchorMin = new Vector2(0, 0); lbl.rectTransform.anchorMax = new Vector2(0.58f, 1); lbl.rectTransform.sizeDelta = Vector2.zero;
-
-            var btn = U.CreateCleanButton("Btn", row, "", U.AccentTeal, false, () =>
-            {
-                _rebindingSlot = _rebindingSlot == slot ? RebindSlot.None : slot;
-                _rebindStartTime = Time.unscaledTime;
-                RefreshKeybindLabels();
-            }, out Text btnLbl, out Image btnBg, out Image btnStrip, fontSize: 15);
-            var brt = btn.GetComponent<RectTransform>();
-            brt.anchorMin = new Vector2(1, 0.5f); brt.anchorMax = new Vector2(1, 0.5f); brt.pivot = new Vector2(1, 0.5f);
-            brt.anchoredPosition = Vector2.zero; brt.sizeDelta = new Vector2(152f, 38f);
-
-            _rebindButtons[slot] = (btnLbl, btnBg, btnStrip);
-        }
-
-        private void SwitchSettingsTab(int tab)
-        {
-            _settingsTab = Mathf.Clamp(tab, 0, 2);
-            _rebindingSlot = RebindSlot.None;
-            Color[] cols = { U.AccentMint, U.AccentTeal, U.AccentViolet };
-            for (int i = 0; i < 3; i++)
-            {
-                if (_tabPages[i] != null) _tabPages[i].SetActive(i == _settingsTab);
-                U.StyleButtonActive(_tabBtnBgs[i], _tabBtnStrips[i], _tabBtnLabels[i], cols[i], active: i == _settingsTab);
-            }
-            if (_settingsBackdrop != null)
-            {
-                _settingsBackdrop.color = new Color(0.012f, 0.018f, 0.032f, _settingsTab == 0 ? 0.36f : 0.72f);
-            }
-            RefreshKeybindLabels();
-        }
-
-        private void SyncSettingsControlsFromState()
-        {
-            if (_slBright != null) { _slBright.SetValueWithoutNotify(CyberSettings.EnvironmentBrightness); _valBright.text = $"{Mathf.RoundToInt(CyberSettings.EnvironmentBrightness * 100f)}%"; }
-            if (_slRenderScale != null) { _slRenderScale.SetValueWithoutNotify(CyberSettings.RenderScale); _valRenderScale.text = $"{Mathf.RoundToInt(CyberSettings.RenderScale * 100f)}%"; }
-            if (_slFov != null) { _slFov.SetValueWithoutNotify(CyberSettings.BaseFov); _valFov.text = $"{Mathf.RoundToInt(CyberSettings.BaseFov)}°"; }
-            if (_slMaster != null) { _slMaster.SetValueWithoutNotify(CyberSettings.MasterVolume); _valMaster.text = $"{Mathf.RoundToInt(CyberSettings.MasterVolume * 100f)}%"; }
-            if (_slSfx != null) { _slSfx.SetValueWithoutNotify(CyberSettings.SfxVolume); _valSfx.text = $"{Mathf.RoundToInt(CyberSettings.SfxVolume * 100f)}%"; }
-            if (_slBgm != null) { _slBgm.SetValueWithoutNotify(CyberSettings.BgmVolume); _valBgm.text = $"{Mathf.RoundToInt(CyberSettings.BgmVolume * 100f)}%"; }
-            if (_slSens != null) { _slSens.SetValueWithoutNotify(CyberSettings.MouseSensitivity); _valSens.text = $"{CyberSettings.MouseSensitivity:F2}"; }
-            if (_slAds != null) { _slAds.SetValueWithoutNotify(CyberSettings.AdsSensitivityMultiplier); _valAds.text = $"{CyberSettings.AdsSensitivityMultiplier:F2}x"; }
-
-            U.UpdateToggleVisual(_tgAntiMsPill, _tgAntiMsKnob, _tgAntiMsTxt, CyberSettings.AntiMotionSickness, U.AccentMint);
-            U.UpdateToggleVisual(_tgVsyncPill, _tgVsyncKnob, _tgVsyncTxt, CyberSettings.VSyncEnabled, U.AccentTeal);
-            U.UpdateToggleVisual(_tgFpsPill, _tgFpsKnob, _tgFpsTxt, CyberSettings.ShowFps, U.AccentMint);
-            U.UpdateToggleVisual(_tgInvYPill, _tgInvYKnob, _tgInvYTxt, CyberSettings.InvertMouseY, U.AccentTeal);
-            U.UpdateToggleVisual(_tgMarkerPill, _tgMarkerKnob, _tgMarkerTxt, CyberSettings.ShowEnemyMarkers, U.AccentTeal);
-
-            RefreshQualityButtons();
-            RefreshKeybindLabels();
-        }
-
-        private void RefreshQualityButtons()
-        {
-            Color[] qCols = { U.AccentMint, U.AccentTeal, U.AccentAmber, U.AccentCoral };
-            for (int i = 0; i < 4; i++)
-            {
-                U.StyleButtonActive(_qualBgs[i], _qualStrips[i], _qualLabels[i], qCols[i], active: (int)CyberSettings.QualityLevel == i);
-            }
-            if (_qualSummaryText != null) _qualSummaryText.text = CyberSettings.GetQualitySummary(CyberSettings.QualityLevel);
-        }
-
-        private void RefreshKeybindLabels()
-        {
-            foreach (var kv in _rebindButtons)
-            {
-                bool waiting = _rebindingSlot == kv.Key;
-                kv.Value.label.text = waiting ? "请按新键..." : CyberSettings.FormatKey(GetKeyForSlot(kv.Key));
-                U.StyleButtonActive(kv.Value.bg, kv.Value.strip, kv.Value.label, waiting ? U.AccentAmber : U.AccentTeal, active: waiting);
-            }
-            if (_sharedKeyTipText != null)
-            {
-                _sharedKeyTipText.text = CyberSettings.IsSprintSlideSharedKey
-                    ? "✓ 同键模式已激活：长按快跑 / 双击冲刺"
-                    : "提示：将「快跑」与「冲刺」设为同一按键即可启用 长按快跑 / 双击冲刺";
-                _sharedKeyTipText.color = CyberSettings.IsSprintSlideSharedKey ? U.AccentMint : U.TextMuted;
-            }
-        }
-
-        private static KeyCode GetKeyForSlot(RebindSlot slot)
-        {
-            switch (slot)
-            {
-                case RebindSlot.Sprint: return CyberSettings.SprintKey;
-                case RebindSlot.Slide: return CyberSettings.SlideKey;
-                case RebindSlot.Aim: return CyberSettings.AimKey;
-                case RebindSlot.Reload: return CyberSettings.ReloadKey;
-                case RebindSlot.Interact: return CyberSettings.InteractKey;
-                case RebindSlot.Jump: return CyberSettings.JumpKey;
-                case RebindSlot.MuteBgm: return CyberSettings.MuteBgmKey;
-                case RebindSlot.Restart: return CyberSettings.RestartKey;
-                default: return KeyCode.None;
-            }
-        }
-
-        private void ApplyRebind(RebindSlot slot, KeyCode key)
-        {
-            switch (slot)
-            {
-                case RebindSlot.Sprint: CyberSettings.SprintKey = key; break;
-                case RebindSlot.Slide: CyberSettings.SlideKey = key; break;
-                case RebindSlot.Aim: CyberSettings.AimKey = key; break;
-                case RebindSlot.Reload: CyberSettings.ReloadKey = key; break;
-                case RebindSlot.Interact: CyberSettings.InteractKey = key; break;
-                case RebindSlot.Jump: CyberSettings.JumpKey = key; break;
-                case RebindSlot.MuteBgm: CyberSettings.MuteBgmKey = key; break;
-                case RebindSlot.Restart: CyberSettings.RestartKey = key; break;
-            }
-            CyberSettings.Save();
-            RefreshKeybindLabels();
-        }
-
-        // ============================================================
-        // 5. 极简高级结算卡片（胜利 / 挑战失败）
-        // ============================================================
-        private void BuildResultOverlay()
-        {
-            var bg = U.CreatePanel("ResultOverlay", _canvasRt, new Color(0.015f, 0.022f, 0.038f, 0.62f), raycast: true);
-            bg.rectTransform.anchorMin = Vector2.zero; bg.rectTransform.anchorMax = Vector2.one; bg.rectTransform.sizeDelta = Vector2.zero;
-            _resultRoot = bg.gameObject;
-
-            var card = U.CreatePanel("ResultCard", bg.transform, U.BgGlassDark);
-            var crt = card.rectTransform;
-            crt.anchorMin = new Vector2(0.5f, 0.5f); crt.anchorMax = new Vector2(0.5f, 0.5f);
-            crt.sizeDelta = new Vector2(680f, 340f);
-            U.AddHairlineBorder(crt, U.Hairline, 1f);
-
-            _resultTopBar = U.CreatePanel("TopBar", crt, U.AccentAmber);
-            _resultTopBar.rectTransform.anchorMin = new Vector2(0, 1); _resultTopBar.rectTransform.anchorMax = new Vector2(1, 1); _resultTopBar.rectTransform.pivot = new Vector2(0.5f, 1);
-            _resultTopBar.rectTransform.sizeDelta = new Vector2(0, 3.5f);
-
-            _resultTitleText = U.CreateText("Title", crt, "VICTORY", 36, U.AccentAmber, TextAnchor.MiddleCenter, numeric: true, bold: true);
-            _resultTitleText.rectTransform.anchorMin = new Vector2(0, 1); _resultTitleText.rectTransform.anchorMax = new Vector2(1, 1); _resultTitleText.rectTransform.pivot = new Vector2(0.5f, 1);
-            _resultTitleText.rectTransform.anchoredPosition = new Vector2(0, -24f); _resultTitleText.rectTransform.sizeDelta = new Vector2(0, 44f);
-
-            _resultSubText = U.CreateText("Sub", crt, "", 16, U.TextMuted, TextAnchor.MiddleCenter);
-            _resultSubText.rectTransform.anchorMin = new Vector2(0, 1); _resultSubText.rectTransform.anchorMax = new Vector2(1, 1); _resultSubText.rectTransform.pivot = new Vector2(0.5f, 1);
-            _resultSubText.rectTransform.anchoredPosition = new Vector2(0, -72f); _resultSubText.rectTransform.sizeDelta = new Vector2(0, 26f);
-
-            BuildResultTile(crt, -206f, "总用时", out _, out _resultTimeVal, U.AccentTeal);
-            BuildResultTile(crt, 0f, "击杀数", out _, out _resultKillVal, U.AccentAmber);
-            BuildResultTile(crt, 206f, "战术评级", out _resultThirdLabel, out _resultThirdVal, U.AccentCoral);
-
-            var tip = U.CreateText("Tip", crt, "按 [Enter] 或 [F5] 立即重开  ·  按 [Esc] 打开菜单", 14, U.TextDim, TextAnchor.MiddleCenter);
-            tip.rectTransform.anchorMin = new Vector2(0, 0); tip.rectTransform.anchorMax = new Vector2(1, 0); tip.rectTransform.pivot = new Vector2(0.5f, 0);
-            tip.rectTransform.anchoredPosition = new Vector2(0, 20f); tip.rectTransform.sizeDelta = new Vector2(0, 24f);
-
-            _resultRoot.SetActive(false);
-        }
-
-        private void BuildResultTile(Transform parent, float x, string label, out Text lblOut, out Text valOut, Color accent)
-        {
-            var tile = U.CreatePanel("Tile_" + label, parent, new Color(1f, 1f, 1f, 0.035f));
-            var trt = tile.rectTransform;
-            trt.anchorMin = new Vector2(0.5f, 0.5f); trt.anchorMax = new Vector2(0.5f, 0.5f);
-            trt.anchoredPosition = new Vector2(x, -16f); trt.sizeDelta = new Vector2(184f, 108f);
-            U.AddHairlineBorder(trt, U.Hairline, 1f);
-
-            lblOut = U.CreateText("L", trt, label, 14, U.TextMuted, TextAnchor.MiddleCenter, shadow: false);
-            lblOut.rectTransform.anchorMin = new Vector2(0, 1); lblOut.rectTransform.anchorMax = new Vector2(1, 1); lblOut.rectTransform.pivot = new Vector2(0.5f, 1);
-            lblOut.rectTransform.anchoredPosition = new Vector2(0, -16f); lblOut.rectTransform.sizeDelta = new Vector2(0, 22f);
-
-            valOut = U.CreateText("V", trt, "0", 36, accent, TextAnchor.MiddleCenter, numeric: true, bold: true);
-            valOut.rectTransform.anchorMin = new Vector2(0, 0); valOut.rectTransform.anchorMax = new Vector2(1, 0); valOut.rectTransform.pivot = new Vector2(0.5f, 0);
-            valOut.rectTransform.anchoredPosition = new Vector2(0, 16f); valOut.rectTransform.sizeDelta = new Vector2(0, 48f);
-        }
-
-        // ============================================================
-        // 每帧驱动原生 UGUI 状态（零 IMGUI / 零 GC）
-        // ============================================================
         private void Update()
         {
             if (_player == null || _health == null || _room == null) return;
@@ -1350,7 +667,15 @@ namespace CyberKnight
             if (_fpsText != null)
             {
                 _fpsText.gameObject.SetActive(CyberSettings.ShowFps);
-                if (CyberSettings.ShowFps) _fpsText.text = $"{Mathf.Clamp(Mathf.RoundToInt(_fpsSmooth), 1, 999)} FPS";
+                if (CyberSettings.ShowFps)
+                {
+                    _fpsRefreshTimer -= Time.unscaledDeltaTime;
+                    if (_fpsRefreshTimer <= 0f)
+                    {
+                        _fpsRefreshTimer = 0.25f;
+                        SetTextIfChanged(_fpsText, $"{Mathf.Clamp(Mathf.RoundToInt(_fpsSmooth), 1, 999)} FPS");
+                    }
+                }
             }
 
             bool inTitle = _room.IsInTitleScreen;
@@ -1411,16 +736,40 @@ namespace CyberKnight
             if (showResult) UpdateResultCard();
         }
 
+        private float _fpsRefreshTimer;
+        private int _lastDisplayedHp = -1;
+        private int _lastDisplayedShield = -1;
+        private int _lastDisplayedAmmo = -1;
+        private WeaponKind _lastAmmoWeapon = (WeaponKind)(-1);
+        private string _lastSlideLabel;
+        private string _lastSlideState;
+        private string _lastHintsText;
+
+        private static void SetTextIfChanged(Text t, string value)
+        {
+            if (t != null && t.text != value) t.text = value;
+        }
+
         private void UpdateStatusCluster()
         {
-            _hpNumText.text = _health.CurrentHp.ToString();
-            _hpNumText.color = _health.CurrentHp <= 2 ? U.AccentCoral : U.TextPrimary;
-            for (int i = 0; i < _hpSegs.Count; i++)
-                _hpSegs[i].color = i < _health.CurrentHp ? U.AccentCoral : new Color(1f, 1f, 1f, 0.10f);
+            int curHp = _health.CurrentHp;
+            if (curHp != _lastDisplayedHp)
+            {
+                _lastDisplayedHp = curHp;
+                _hpNumText.text = curHp.ToString();
+                _hpNumText.color = curHp <= 2 ? U.AccentCoral : U.TextPrimary;
+                for (int i = 0; i < _hpSegs.Count; i++)
+                    _hpSegs[i].color = i < curHp ? U.AccentCoral : new Color(1f, 1f, 1f, 0.10f);
+            }
 
-            _shieldNumText.text = _health.CurrentShield.ToString();
-            for (int i = 0; i < _shieldSegs.Count; i++)
-                _shieldSegs[i].color = i < _health.CurrentShield ? U.AccentTeal : new Color(1f, 1f, 1f, 0.10f);
+            int curSh = _health.CurrentShield;
+            if (curSh != _lastDisplayedShield)
+            {
+                _lastDisplayedShield = curSh;
+                _shieldNumText.text = curSh.ToString();
+                for (int i = 0; i < _shieldSegs.Count; i++)
+                    _shieldSegs[i].color = i < curSh ? U.AccentTeal : new Color(1f, 1f, 1f, 0.10f);
+            }
 
             string slideKey = CyberSettings.IsSprintSlideSharedKey
                 ? $"双击 {CyberSettings.FormatKey(CyberSettings.SlideKey)}"
@@ -1428,8 +777,10 @@ namespace CyberKnight
             bool ready = !_player.IsSliding && _player.SlideCooldownRemaining <= 0f;
             Color sc = _player.IsSliding ? U.AccentTeal : (ready ? U.AccentMint : U.AccentAmber);
 
-            _slideLabelText.text = $"DASH · {slideKey}";
-            _slideStateText.text = _player.IsSliding ? "INVULN" : (ready ? "READY" : $"{_player.SlideCooldownRemaining:F1}s");
+            string sLabel = $"DASH · {slideKey}";
+            if (sLabel != _lastSlideLabel) { _lastSlideLabel = sLabel; _slideLabelText.text = sLabel; }
+            string sState = _player.IsSliding ? "INVULN" : (ready ? "READY" : $"{_player.SlideCooldownRemaining:F1}s");
+            if (sState != _lastSlideState) { _lastSlideState = sState; _slideStateText.text = sState; }
             _slideStateText.color = sc;
             _slideBarFill.fillAmount = _player.SlideCooldownNormalized;
             _slideBarFill.color = sc;
@@ -1441,19 +792,40 @@ namespace CyberKnight
         {
             WeaponSpec spec = _pistol != null ? _pistol.ActiveSpec : CyberPistol.GetSpec(WeaponKind.Pistol);
             _weaponAccentLine.color = spec.AccentColor;
-            _weaponTierText.text = spec.TierTag;
+            SetTextIfChanged(_weaponTierText, spec.TierTag);
             _weaponTierText.color = spec.AccentColor;
-            _weaponNameText.text = spec.DisplayName;
+            SetTextIfChanged(_weaponNameText, spec.DisplayName);
 
             int cur = _pistol != null ? _pistol.CurrentAmmo : 0;
             int max = _pistol != null ? _pistol.MaxAmmo : 12;
             bool low = cur <= Mathf.Max(2, max / 4);
             Color ammoCol = (_pistol != null && _pistol.IsReloading) ? U.AccentAmber : (low ? U.AccentCoral : U.TextPrimary);
 
-            _ammoNumText.text = cur.ToString();
-            _ammoNumText.color = ammoCol;
-            _ammoBarFill.fillAmount = max > 0 ? (float)cur / max : 0f;
-            _ammoBarFill.color = low ? U.AccentCoral : spec.AccentColor;
+            WeaponKind activeWeapon = _pistol != null ? _pistol.ActiveWeapon : WeaponKind.Pistol;
+            bool vulcan = _pistol != null && _pistol.IsVulcanMode;
+            if (vulcan)
+            {
+                int heatPct = Mathf.RoundToInt(_pistol.VulcanHeatNormalized * 100f);
+                SetTextIfChanged(_ammoNumText, _pistol.IsVulcanOverheated ? "VENT" : $"{heatPct}%");
+                _ammoNumText.color = _pistol.IsVulcanOverheated || heatPct >= 75 ? U.AccentCoral : U.AccentAmber;
+                _ammoBarFill.fillAmount = _pistol.VulcanHeatNormalized;
+                _ammoBarFill.color = _pistol.IsVulcanOverheated ? U.AccentCoral : U.AccentAmber;
+                // 热量显示不是弹药数字：清掉弹药缓存，切回普通武器时强制重新写入子弹数
+                _lastDisplayedAmmo = -1;
+                _lastAmmoWeapon = activeWeapon;
+            }
+            else
+            {
+                if (cur != _lastDisplayedAmmo || activeWeapon != _lastAmmoWeapon)
+                {
+                    _lastDisplayedAmmo = cur;
+                    _lastAmmoWeapon = activeWeapon;
+                    _ammoNumText.text = cur.ToString();
+                }
+                _ammoNumText.color = ammoCol;
+                _ammoBarFill.fillAmount = max > 0 ? (float)cur / max : 0f;
+                _ammoBarFill.color = low ? U.AccentCoral : spec.AccentColor;
+            }
 
             bool hasDual = _pistol != null && _pistol.CarriedCount >= 2;
             _dualSlotRow.SetActive(hasDual);
@@ -1465,13 +837,17 @@ namespace CyberKnight
                     bool active = s == _pistol.ActiveSlotIndex;
                     _slotBgs[s].color = active ? new Color(0.08f, 0.11f, 0.16f, 0.88f) : new Color(0.03f, 0.04f, 0.07f, 0.55f);
                     _slotLines[s].color = active ? ss.AccentColor : new Color(1f, 1f, 1f, 0.08f);
-                    _slotTexts[s].text = $"0{s + 1}  {ss.DisplayName}";
+                    SetTextIfChanged(_slotTexts[s], $"0{s + 1}  {ss.DisplayName}");
                     _slotTexts[s].color = active ? U.TextPrimary : U.TextDim;
                 }
             }
 
+            string coreStr = _pistol != null ? _pistol.GetActiveCoreSummary() : "";
             string mid = hasDual ? "滚轮 切枪" : $"{CyberSettings.FormatKey(CyberSettings.ReloadKey)} 换弹";
-            _weaponHintsText.text = $"{CyberSettings.FormatKey(CyberSettings.AimKey)} 瞄准  ·  {mid}  ·  ESC 设置";
+            string hints = string.IsNullOrEmpty(coreStr)
+                ? $"{CyberSettings.FormatKey(CyberSettings.AimKey)} 瞄准  ·  {mid}  ·  ESC 设置"
+                : $"核心: {coreStr}";
+            if (hints != _lastHintsText) { _lastHintsText = hints; _weaponHintsText.text = hints; }
         }
 
         private void UpdateBossBar()
@@ -1548,186 +924,5 @@ namespace CyberKnight
             if (reloading) _reloadBarFill.fillAmount = _pistol.ReloadProgress;
         }
 
-        private void HideWorldMarkers()
-        {
-            for (int i = 0; i < _enemyBars.Count; i++) _enemyBars[i].Root.SetActive(false);
-            for (int i = 0; i < _edgeChevrons.Count; i++) _edgeChevrons[i].Root.SetActive(false);
-        }
-
-        private void UpdateEnemyMarkers()
-        {
-            Camera cam = _player.PlayerCamera;
-            if (!CyberSettings.ShowEnemyMarkers || cam == null || _room.AliveEnemies == null)
-            {
-                HideWorldMarkers();
-                return;
-            }
-
-            float cw = _canvasRt.rect.width;
-            float ch = _canvasRt.rect.height;
-            int barIdx = 0;
-            int chevIdx = 0;
-
-            for (int i = 0; i < _room.AliveEnemies.Count; i++)
-            {
-                EnemyBase enemy = _room.AliveEnemies[i];
-                if (enemy == null) continue;
-                bool isBoss = enemy is CyberBoss;
-
-                Vector3 sp = cam.WorldToScreenPoint(enemy.HealthBarWorldPos);
-                float nx = sp.x / Screen.width;
-                float ny = sp.y / Screen.height;
-                bool onScreen = sp.z > 0f && nx > 0.04f && nx < 0.96f && ny > 0.05f && ny < 0.95f;
-
-                if (onScreen)
-                {
-                    // 仅在普通敌人受伤后显示极简 4px 血条（画面零冗余杂物！）
-                    if (!isBoss && enemy.IsDamaged && barIdx < _enemyBars.Count)
-                    {
-                        var b = _enemyBars[barIdx++];
-                        b.Root.SetActive(true);
-                        b.Rect.anchoredPosition = new Vector2((nx - 0.5f) * cw, (ny - 0.5f) * ch + 12f);
-                        b.Fill.fillAmount = enemy.HealthNormalized;
-                        b.Fill.color = U.AccentCoral;
-                    }
-                }
-                else if (chevIdx < _edgeChevrons.Count)
-                {
-                    // 屏幕外敌人仅用极简低饱和小箭头指示方位，无丑陋矩形贴纸！
-                    Vector3 localDir = _player.transform.InverseTransformPoint(enemy.transform.position);
-                    Vector2 dir2D = new Vector2(localDir.x, localDir.z).normalized;
-                    if (dir2D.sqrMagnitude < 0.001f) dir2D = Vector2.down;
-
-                    float rx = cw * 0.44f;
-                    float ry = ch * 0.42f;
-                    float sc = Mathf.Min(
-                        Mathf.Abs(dir2D.x) > 0.001f ? rx / Mathf.Abs(dir2D.x) : 9999f,
-                        Mathf.Abs(dir2D.y) > 0.001f ? ry / Mathf.Abs(dir2D.y) : 9999f);
-
-                    var c = _edgeChevrons[chevIdx++];
-                    c.Root.SetActive(true);
-                    c.Rect.anchoredPosition = new Vector2(dir2D.x * sc, dir2D.y * sc);
-                    float ang = Mathf.Atan2(dir2D.y, dir2D.x) * Mathf.Rad2Deg - 90f;
-                    c.Rect.localRotation = Quaternion.Euler(0, 0, ang);
-                    c.Img.color = isBoss ? new Color(U.AccentAmber.r, U.AccentAmber.g, U.AccentAmber.b, 0.85f)
-                                         : new Color(U.AccentCoral.r, U.AccentCoral.g, U.AccentCoral.b, 0.46f);
-                }
-            }
-
-            for (int i = barIdx; i < _enemyBars.Count; i++) _enemyBars[i].Root.SetActive(false);
-            for (int i = chevIdx; i < _edgeChevrons.Count; i++) _edgeChevrons[i].Root.SetActive(false);
-        }
-
-        private void UpdateDamagePopups()
-        {
-            Camera cam = _player.PlayerCamera;
-            if (cam == null) return;
-            float cw = _canvasRt.rect.width;
-            float ch = _canvasRt.rect.height;
-
-            for (int i = 0; i < _popupPool.Count; i++)
-            {
-                var p = _popupPool[i];
-                if (!p.Active) continue;
-
-                p.TimeLeft -= Time.deltaTime;
-                p.WorldPos += Vector3.up * (1.25f * Time.deltaTime);
-                if (p.TimeLeft <= 0f)
-                {
-                    p.Active = false;
-                    p.Label.gameObject.SetActive(false);
-                    continue;
-                }
-
-                Vector3 sp = cam.WorldToScreenPoint(p.WorldPos);
-                if (sp.z <= 0f)
-                {
-                    p.Label.enabled = false;
-                    continue;
-                }
-
-                p.Label.enabled = true;
-                float a = Mathf.Clamp01(p.TimeLeft / p.MaxTime);
-                p.Label.color = new Color(p.BaseColor.r, p.BaseColor.g, p.BaseColor.b, a);
-                p.Rect.anchoredPosition = new Vector2((sp.x / Screen.width - 0.5f) * cw, (sp.y / Screen.height - 0.5f) * ch);
-            }
-        }
-
-        private void UpdateInteractAndToast()
-        {
-            bool nearChest = _room.IsNearChest;
-            _interactPromptRoot.SetActive(nearChest);
-            if (nearChest)
-            {
-                string key = CyberSettings.FormatKey(CyberSettings.InteractKey);
-                _interactPromptText.text = _room.IsChestOpened
-                    ? $"按  [{key}]  重开军械箱 · 更换 T2 武器"
-                    : $"按  [{key}]  开启军械箱 · T2 武器三选一";
-            }
-
-            if (_room.RifleBannerTimer > 0f && !string.IsNullOrEmpty(_room.LastPickedWeaponName))
-            {
-                _toastRoot.SetActive(true);
-                Color ac = _pistol.ActiveSpec.AccentColor;
-                _toastAccentLine.color = ac;
-                _toastTitleText.color = ac;
-                _toastTitleText.text = $"已装备  ·  {_room.LastPickedWeaponName} [T2]";
-                _toastSubText.text = "滚轮随时切换武器 · 穿过北侧观景走廊进入 2 号琥珀冷却甲板";
-            }
-            else if (_room.Stage == ArenaStage.SecondCorridorUnlocked)
-            {
-                _toastRoot.SetActive(true);
-                _toastAccentLine.color = U.AccentAmber;
-                _toastTitleText.color = U.AccentAmber;
-                _toastTitleText.text = "DECK 2 CLEARED  //  护盾与生命已补满";
-                _toastSubText.text = "穿过北侧气密门进入核心反应堆厅，迎战 AEGIS-09！";
-            }
-            else if (_room.Stage == ArenaStage.CorridorUnlocked && !_room.IsChestOpened)
-            {
-                _toastRoot.SetActive(true);
-                _toastAccentLine.color = U.AccentMint;
-                _toastTitleText.color = U.AccentMint;
-                _toastTitleText.text = "ROOM 1 CLEARED  //  北侧气密门已解锁";
-                _toastSubText.text = "前往大厅中央开启军械补给箱，领取 T2 高阶武器后前往 2 号冷却甲板";
-            }
-            else
-            {
-                _toastRoot.SetActive(false);
-            }
-        }
-
-        private void UpdateResultCard()
-        {
-            bool win = _room.IsBossDefeated;
-            Color ac = win ? U.AccentAmber : U.AccentCoral;
-            _resultTopBar.color = ac;
-            _resultTitleText.color = ac;
-            _resultTitleText.text = win ? "VICTORY  //  BOSS DEFEATED" : "MISSION FAILED";
-            _resultSubText.text = win ? "已成功击破 铁幕处刑官 AEGIS-09" : "挑战失败 · 调整节奏再战一次";
-            _resultTimeVal.text = $"{_room.RunTime:F1}s";
-            _resultKillVal.text = _room.TotalKills.ToString();
-            if (win)
-            {
-                _resultThirdLabel.text = $"战术评级 (受击 {_health.TimesHit})";
-                _resultThirdVal.text = _health.TimesHit <= 3 ? "S" : (_health.TimesHit <= 8 ? "A" : "B");
-                _resultThirdVal.color = U.AccentAmber;
-            }
-            else
-            {
-                _resultThirdLabel.text = "受击次数";
-                _resultThirdVal.text = _health.TimesHit.ToString();
-                _resultThirdVal.color = U.AccentCoral;
-            }
-        }
-
-        private static void QuitGame()
-        {
-            Time.timeScale = 1f;
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-            Application.Quit();
-#endif
-        }
     }
 }

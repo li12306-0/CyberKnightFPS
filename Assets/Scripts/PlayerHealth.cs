@@ -90,6 +90,14 @@ namespace CyberKnight
         {
             if (IsDead) return;
 
+            // 折跃枪盾芯：开镜展开前向能量枪盾时优先硬挡敌弹！
+            var pistol = GetComponent<CyberPistol>();
+            if (pistol != null && pistol.TryBlockWithGunShield())
+            {
+                DodgeFlashAlpha = 0.65f;
+                return;
+            }
+
             // 战术冲刺无敌帧极限闪避：触发 0.62s 赛博子弹时间 + 当前弹匣 +1 发！
             if (_controller != null && _controller.IsInvulnerable)
             {

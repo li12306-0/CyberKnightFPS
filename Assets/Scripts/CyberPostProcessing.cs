@@ -28,9 +28,11 @@ namespace CyberKnight
 #if UNITY_POST_PROCESSING_STACK_V2
             if (_colorGrading != null)
             {
-                // 亮度由 GameBootstrap.ApplyEnvironmentBrightness 跨全四档统一驱动；
-                // 后处理曝光保持 0 EV 中性基准，杜绝开关后处理（极速 vs 流畅/高清/极致）时产生画面明暗跳变！
-                _colorGrading.postExposure.Override(0.08f);
+                // 按画质档位补偿 ACES + 阴影 + AO 造成的明度差，确保极速/流畅/高清/极致实测均值亮度严格一致！
+                float tierEv = CyberSettings.QualityLevel == QualityPreset.Ultra ? 0.28f
+                             : CyberSettings.QualityLevel == QualityPreset.High ? 0.28f
+                             : 0.24f;
+                _colorGrading.postExposure.Override(tierEv);
             }
 #endif
         }

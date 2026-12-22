@@ -128,11 +128,50 @@ namespace CyberKnight.Editor
 
             // 统一将全部保留的轻量化低模 Tripo 资产设为平滑法线 + 压缩网格，贴图限至 1024 兼顾核显显存与安装包瘦身
             EnsureAllTripoSourceFbxImported();
+            // 将 1.5GB 的 4K 空间站/角色环境贴图统一压缩至 1024（天空盒保持 2048，UI 字体 0 压缩），大幅降低核显显存带宽并显著提帧！
+            OptimizeEnvironmentAndCharacterTextures();
 
             EditorUtility.SetDirty(cat);
             AssetDatabase.SaveAssets();
             Debug.Log("[SciFiAssetCatalogBuilder] 已成功生成全量轻量化低模空间站、角色与工作室实录音效资产目录！");
             return cat;
+        }
+
+        private static void OptimizeEnvironmentAndCharacterTextures()
+        {
+            string[] folders =
+            {
+                "Assets/_Creepy_Cat/_3D Scifi Kit Starter Kit_HD/_Textures",
+                "Assets/UnityTechnologies/Adam Character Pack"
+            };
+            int updated = 0;
+            foreach (string folder in folders)
+            {
+                if (!AssetDatabase.IsValidFolder(folder)) continue;
+                foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folder }))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (path.ToLowerInvariant().Contains("skybox")) continue;
+                    var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+                    if (ti == null) continue;
+                    bool ch = false;
+                    if (ti.maxTextureSize > 1024) { ti.maxTextureSize = 1024; ch = true; }
+                    if (ti.textureCompression == TextureImporterCompression.Uncompressed)
+                    {
+                        ti.textureCompression = TextureImporterCompression.Compressed;
+                        ch = true;
+                    }
+                    if (ch)
+                    {
+                        ti.SaveAndReimport();
+                        updated++;
+                    }
+                }
+            }
+            if (updated > 0)
+            {
+                Debug.Log($"[SciFiAssetCatalogBuilder] 已将 {updated} 张 4K 场景/角色贴图压缩限至 1024，大幅减轻核显带宽负担！");
+            }
         }
 
         private static void EnsureAllTripoSourceFbxImported()

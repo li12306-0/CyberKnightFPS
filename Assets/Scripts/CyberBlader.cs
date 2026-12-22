@@ -17,6 +17,8 @@ namespace CyberKnight
         public float stopDistance = 3.1f;
         public float attackTriggerRange = 4.6f;
         public int slashDamage = 2;
+        private Vector2 _boundsX = new Vector2(-19.5f, 19.5f);
+        private Vector2 _boundsZ = new Vector2(-22.5f, 16.5f);
 
         public override Vector3 HealthBarWorldPos => transform.position + Vector3.up * 2.65f;
         protected override EnemyVisualTheme VisualTheme => EnemyVisualTheme.BladerCrimson;
@@ -245,7 +247,17 @@ namespace CyberKnight
             }
 
             moveHoriz += ComputeAllySeparation();
-            _cc.Move((moveHoriz + Vector3.up * _verticalVelocity) * Time.deltaTime);
+            MoveControllerSafe(_cc, (moveHoriz + Vector3.up * _verticalVelocity) * Time.deltaTime);
+            Vector3 pos = transform.position;
+            pos.x = Mathf.Clamp(pos.x, _boundsX.x, _boundsX.y);
+            pos.z = Mathf.Clamp(pos.z, _boundsZ.x, _boundsZ.y);
+            transform.position = pos;
+        }
+
+        public void SetArenaBounds(Vector2 bx, Vector2 bz)
+        {
+            _boundsX = bx;
+            _boundsZ = bz;
         }
 
         private void LateUpdate()

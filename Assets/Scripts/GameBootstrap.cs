@@ -10,7 +10,8 @@ namespace CyberKnight
     {
         private static bool _initialized;
         private static Light _dirLight;
-        private static float _baseDirLightIntensity = 1.02f;
+        private static float _baseDirLightIntensity = 1.00f;
+        private static float _qualityAmbientMult = 1.00f;
         private static readonly Color BaseAmbientSky = new Color(0.24f, 0.30f, 0.40f);
         private static readonly Color BaseAmbientEquator = new Color(0.16f, 0.20f, 0.27f);
         private static readonly Color BaseAmbientGround = new Color(0.08f, 0.10f, 0.14f);
@@ -85,21 +86,24 @@ namespace CyberKnight
             CyberSettings.ApplyQualityPreset();
         }
 
-        public static void ApplyDirectionalLightQuality(LightShadows shadowMode, float intensity)
+        public static void ApplyDirectionalLightQuality(LightShadows shadowMode, float intensity, float shadowStrength = 0.45f, float ambientTierMult = 1.0f)
         {
             _baseDirLightIntensity = intensity;
+            _qualityAmbientMult = ambientTierMult;
             if (_dirLight == null) return;
             _dirLight.shadows = shadowMode;
+            _dirLight.shadowStrength = shadowStrength;
             _dirLight.intensity = intensity * Mathf.Lerp(0.72f, 1.35f, Mathf.InverseLerp(0.60f, 1.80f, CyberSettings.EnvironmentBrightness));
         }
 
         public static void ApplyEnvironmentBrightness(float brightness)
         {
             float b = Mathf.Clamp(brightness, 0.60f, 1.80f);
-            RenderSettings.ambientSkyColor = BaseAmbientSky * b;
-            RenderSettings.ambientEquatorColor = BaseAmbientEquator * b;
-            RenderSettings.ambientGroundColor = BaseAmbientGround * Mathf.Lerp(0.75f, 1.55f, Mathf.InverseLerp(0.60f, 1.80f, b));
-            RenderSettings.reflectionIntensity = Mathf.Clamp(0.88f * Mathf.Lerp(0.75f, 1.25f, Mathf.InverseLerp(0.60f, 1.80f, b)), 0.55f, 1.20f);
+            float amb = b * _qualityAmbientMult;
+            RenderSettings.ambientSkyColor = BaseAmbientSky * amb;
+            RenderSettings.ambientEquatorColor = BaseAmbientEquator * amb;
+            RenderSettings.ambientGroundColor = BaseAmbientGround * Mathf.Lerp(0.75f, 1.55f, Mathf.InverseLerp(0.60f, 1.80f, b)) * _qualityAmbientMult;
+            RenderSettings.reflectionIntensity = Mathf.Clamp(0.88f * Mathf.Lerp(0.75f, 1.25f, Mathf.InverseLerp(0.60f, 1.80f, b)) * _qualityAmbientMult, 0.50f, 1.25f);
             if (_dirLight != null)
             {
                 _dirLight.intensity = _baseDirLightIntensity * Mathf.Lerp(0.72f, 1.35f, Mathf.InverseLerp(0.60f, 1.80f, b));

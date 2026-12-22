@@ -33,6 +33,8 @@ namespace CyberKnight
 
         public bool IsFrontShieldActive => !IsDead && _frontShieldHp > 0.01f;
         public override bool HasActiveShield => IsFrontShieldActive;
+        public override bool UsesShield => true;
+        public override float ShieldNormalized => maxFrontShield > 0 ? Mathf.Clamp01(_frontShieldHp / maxFrontShield) : 0f;
         public override Vector3 HealthBarWorldPos => transform.position + Vector3.up * 2.55f;
         protected override EnemyVisualTheme VisualTheme => EnemyVisualTheme.TurretOrange;
 
@@ -272,7 +274,7 @@ namespace CyberKnight
                 }
             }
 
-            _cc.Move((moveHoriz + Vector3.up * _verticalVelocity) * Time.deltaTime);
+            MoveControllerSafe(_cc, (moveHoriz + Vector3.up * _verticalVelocity) * Time.deltaTime);
 
             Vector3 p = transform.position;
             p.x = Mathf.Clamp(p.x, boundsX.x, boundsX.y);

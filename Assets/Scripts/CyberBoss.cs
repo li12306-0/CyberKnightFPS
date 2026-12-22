@@ -499,7 +499,7 @@ namespace CyberKnight
             }
 
             Vector3 total = moveHoriz + Vector3.up * _verticalVelocity;
-            _cc.Move(total * Time.deltaTime);
+            MoveControllerSafe(_cc, total * Time.deltaTime);
 
             // 严格限制在 Boss 房内
             Vector3 p = transform.position;

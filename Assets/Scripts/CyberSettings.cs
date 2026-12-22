@@ -128,7 +128,7 @@ namespace CyberKnight
             switch (QualityLevel)
             {
                 case QualityPreset.Low:
-                    // 极速档：保留全部场景物体与一致亮度；仅关闭阴影/后处理/抗锯齿/法线贴图，点光自动降为极轻量顶点光，核显满帧！
+                    // 极速档：无实时阴影与 ACES 压暗，因此自动下调室内直射/环境光倍率，让亮度与高画质严格一致；同时关闭点光像素通道与后处理冲刺满帧！
                     QualitySettings.antiAliasing = 0;
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
                     QualitySettings.shadows = ShadowQuality.Disable;
@@ -136,13 +136,13 @@ namespace CyberKnight
                     QualitySettings.shadowDistance = 0f;
                     QualitySettings.pixelLightCount = 0;
                     CyberMaterials.SetNormalMapsEnabled(false);
-                    RoomManager.SetArenaLightsEnabled(true);
-                    GameBootstrap.ApplyDirectionalLightQuality(LightShadows.None, 1.00f);
+                    RoomManager.SetArenaLightsEnabled(false);
+                    GameBootstrap.ApplyDirectionalLightQuality(LightShadows.None, 0.62f, 0.42f, 0.84f);
                     GameBootstrap.ApplyResolutionCap(0);
                     break;
 
                 case QualityPreset.Medium:
-                    // 流畅档（默认推荐）：与全档位完全一致的亮度与物体；开启法线贴图与轻量赛博辉光，关闭实时阴影与 SSAO 保高帧！
+                    // 流畅档（默认推荐）：开启法线与轻量辉光，关闭实时阴影与点光像素通道；通过精准环境光+曝光补偿与其余三档严格对齐亮度！
                     QualitySettings.antiAliasing = 0;
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
                     QualitySettings.shadows = ShadowQuality.Disable;
@@ -150,13 +150,13 @@ namespace CyberKnight
                     QualitySettings.shadowDistance = 0f;
                     QualitySettings.pixelLightCount = 1;
                     CyberMaterials.SetNormalMapsEnabled(true);
-                    RoomManager.SetArenaLightsEnabled(true);
-                    GameBootstrap.ApplyDirectionalLightQuality(LightShadows.None, 1.00f);
+                    RoomManager.SetArenaLightsEnabled(false);
+                    GameBootstrap.ApplyDirectionalLightQuality(LightShadows.None, 0.96f, 0.42f, 1.08f);
                     GameBootstrap.ApplyResolutionCap(0);
                     break;
 
                 case QualityPreset.High:
-                    // 高清档：原生分辨率 + 2x MSAA + 单级联硬阴影 + 轻量 MSVO 环境光遮蔽（亮度与极速/流畅保持一致）
+                    // 高清档：2x MSAA + 单级联硬阴影（柔化阴影强度 0.42 + 提升环境补光，避免室内因顶棚/墙体阴影变暗！）
                     QualitySettings.antiAliasing = 2;
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
                     QualitySettings.shadows = ShadowQuality.HardOnly;
@@ -166,12 +166,12 @@ namespace CyberKnight
                     QualitySettings.pixelLightCount = 2;
                     CyberMaterials.SetNormalMapsEnabled(true);
                     RoomManager.SetArenaLightsEnabled(true);
-                    GameBootstrap.ApplyDirectionalLightQuality(LightShadows.Hard, 1.00f);
+                    GameBootstrap.ApplyDirectionalLightQuality(LightShadows.Hard, 1.10f, 0.42f, 1.12f);
                     GameBootstrap.ApplyResolutionCap(0);
                     break;
 
                 case QualityPreset.Ultra:
-                    // 极致档：原生分辨率 + 4x MSAA + 双级联柔阴影 + 完整 MSVO 接触阴影与全辉光（亮度与其余三档严格一致）
+                    // 极致档：4x MSAA + 双级联柔阴影 + 柔和接触阴影 AO（亮度与极速/流畅/高清严格对齐！）
                     QualitySettings.antiAliasing = 4;
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
                     QualitySettings.shadows = ShadowQuality.All;
@@ -181,7 +181,7 @@ namespace CyberKnight
                     QualitySettings.pixelLightCount = 4;
                     CyberMaterials.SetNormalMapsEnabled(true);
                     RoomManager.SetArenaLightsEnabled(true);
-                    GameBootstrap.ApplyDirectionalLightQuality(LightShadows.Soft, 1.00f);
+                    GameBootstrap.ApplyDirectionalLightQuality(LightShadows.Soft, 1.12f, 0.45f, 1.12f);
                     GameBootstrap.ApplyResolutionCap(0);
                     break;
             }

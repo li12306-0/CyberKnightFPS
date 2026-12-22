@@ -21,6 +21,8 @@ namespace CyberKnight
         public Vector2 boundsZ = new Vector2(38.0f, 70.0f);
 
         public override bool HasActiveShield => _currentShield > 0.01f;
+        public override bool UsesShield => true;
+        public override float ShieldNormalized => maxShield > 0 ? Mathf.Clamp01(_currentShield / maxShield) : 0f;
         public override Vector3 HealthBarWorldPos => transform.position + Vector3.up * 3.15f;
         protected override EnemyVisualTheme VisualTheme => EnemyVisualTheme.BladerCrimson;
 
@@ -294,7 +296,7 @@ namespace CyberKnight
                 _muzzleLight.intensity = Mathf.MoveTowards(_muzzleLight.intensity, 0f, Time.deltaTime * 64f);
             }
 
-            _cc.Move((moveHoriz + Vector3.up * _verticalVelocity) * Time.deltaTime);
+            MoveControllerSafe(_cc, (moveHoriz + Vector3.up * _verticalVelocity) * Time.deltaTime);
 
             Vector3 p = transform.position;
             p.x = Mathf.Clamp(p.x, boundsX.x, boundsX.y);

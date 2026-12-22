@@ -79,10 +79,13 @@ namespace CyberKnight
                 if (enemy == null) continue;
                 bool isBoss = enemy is CyberBoss;
 
-                Vector3 sp = cam.WorldToScreenPoint(enemy.HealthBarWorldPos);
-                float nx = sp.x / Screen.width;
-                float ny = sp.y / Screen.height;
-                bool onScreen = sp.z > 0f && nx > 0.04f && nx < 0.96f && ny > 0.05f && ny < 0.95f;
+                // 注意：3D 主摄像机在 RenderScale < 100% 时渲染到缩小后的 RenderTexture，
+                // 此时 WorldToScreenPoint 返回的是 RT 像素（会随渲染精度缩放），不能用 Screen.width/height 归一化，
+                // 否则血条、飘字会整体向左下偏移。WorldToViewportPoint 始终是 0~1 的视口坐标，天然免疫分辨率与渲染精度。
+                Vector3 vp = cam.WorldToViewportPoint(enemy.HealthBarWorldPos);
+                float nx = vp.x;
+                float ny = vp.y;
+                bool onScreen = vp.z > 0f && nx > 0.04f && nx < 0.96f && ny > 0.05f && ny < 0.95f;
 
                 if (onScreen)
                 {
@@ -147,8 +150,8 @@ namespace CyberKnight
                     continue;
                 }
 
-                Vector3 sp = cam.WorldToScreenPoint(p.WorldPos);
-                if (sp.z <= 0f)
+                Vector3 vp = cam.WorldToViewportPoint(p.WorldPos);
+                if (vp.z <= 0f)
                 {
                     p.Label.enabled = false;
                     continue;
@@ -157,7 +160,7 @@ namespace CyberKnight
                 p.Label.enabled = true;
                 float a = Mathf.Clamp01(p.TimeLeft / p.MaxTime);
                 p.Label.color = new Color(p.BaseColor.r, p.BaseColor.g, p.BaseColor.b, a);
-                p.Rect.anchoredPosition = new Vector2((sp.x / Screen.width - 0.5f) * cw, (sp.y / Screen.height - 0.5f) * ch);
+                p.Rect.anchoredPosition = new Vector2((vp.x - 0.5f) * cw, (vp.y - 0.5f) * ch);
             }
         }
 
